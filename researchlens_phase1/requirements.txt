@@ -1,0 +1,49 @@
+# ResearchLens — full project requirements
+#
+# Grouped by the phase that introduces each dependency. Phase 1 is implemented and
+# these are confirmed working; everything below Phase 1 is what later phases will
+# need and is included now so the environment can be set up once, up front.
+#
+# Install with:
+#   pip install -r requirements.txt
+#
+# Note: PDF/table parsing in Phase 1 uses pdfplumber + reportlab rather than
+# PyMuPDF/pydantic — this sandbox's network only reached already-installed
+# packages at build time. If pymupdf/pydantic are reachable in your environment,
+# they're safe (optional) additions but nothing in Phase 1 requires them.
+
+# ── Phase 1: Ingestion & Structure-Aware Representation ─────────────────────
+pdfplumber>=0.11              # PDF text/layout/table extraction
+reportlab>=4.0                # synthetic test-paper generation for the sample fixtures
+
+# ── Phase 2: Structured Knowledge Store ──────────────────────────────────────
+sqlalchemy>=2.0                # metadata DB ORM (papers, authors, tables)
+psycopg2-binary>=2.9           # PostgreSQL driver
+pgvector>=0.3                  # vector column type/ops for Postgres
+# qdrant-client>=1.9           # alternative to pgvector — uncomment if using Qdrant instead
+sentence-transformers>=3.0     # embedding model for chunk vectors (e.g. BGE/SciBERT-style)
+rank-bm25>=0.2                 # lexical (BM25) index
+
+# ── Phase 3: Hybrid Retrieval ─────────────────────────────────────────────────
+numpy>=1.26                    # vector math / fusion scoring
+
+# ── Phase 4: Reranking & Evidence Selection ───────────────────────────────────
+# cross-encoder reranking uses sentence-transformers (already listed above)
+
+# ── Phase 5: Evidence-Grounded Reasoning & Citation Engine ────────────────────
+anthropic>=0.34                # LLM reasoning over retrieved evidence
+pydantic>=2.0                  # structured LLM output validation (answer/claims/citations)
+
+# ── Phase 6: Layered Intelligence ─────────────────────────────────────────────
+neo4j>=5.20                    # knowledge graph store + multi-hop queries
+networkx>=3.3                  # in-memory graph utilities / graph algorithms
+
+# ── Backend / API (spans phases 2–6) ──────────────────────────────────────────
+fastapi>=0.111
+uvicorn>=0.30
+python-multipart>=0.0.9        # file upload handling for PDF ingestion endpoint
+celery>=5.4                    # background job queue for paper processing
+redis>=5.0                     # celery broker / result backend
+
+# ── Testing ────────────────────────────────────────────────────────────────
+pytest>=8.0
