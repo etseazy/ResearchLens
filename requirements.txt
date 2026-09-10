@@ -7,6 +7,12 @@
 # Install with:
 #   pip install -r requirements.txt
 #
+# Only running Phases 1-3 right now? You don't need the whole file — this is
+# enough:
+#   pip install pdfplumber reportlab scikit-learn numpy
+#
+# (sqlite3 is Python's standard library, no install needed.)
+#
 # Note: PDF/table parsing in Phase 1 uses pdfplumber + reportlab rather than
 # PyMuPDF/pydantic — this sandbox's network only reached already-installed
 # packages at build time. If pymupdf/pydantic are reachable in your environment,
@@ -17,15 +23,21 @@ pdfplumber>=0.11              # PDF text/layout/table extraction
 reportlab>=4.0                # synthetic test-paper generation for the sample fixtures
 
 # ── Phase 2: Structured Knowledge Store ──────────────────────────────────────
-sqlalchemy>=2.0                # metadata DB ORM (papers, authors, tables)
-psycopg2-binary>=2.9           # PostgreSQL driver
-pgvector>=0.3                  # vector column type/ops for Postgres
+scikit-learn>=1.3              # TfidfSvdEmbedder — the actual embedder Phase 2 uses today (TF-IDF + LSA)
+numpy>=1.26                    # vector math for the embedder + vector store
+sqlalchemy>=2.0                # only needed if/when metadata_store.py is ported from sqlite3 to Postgres
+psycopg2-binary>=2.9           # Postgres driver — only needed for the same future port, not used today
+pgvector>=0.3                  # vector column type/ops for Postgres — same, future-only
 # qdrant-client>=1.9           # alternative to pgvector — uncomment if using Qdrant instead
-sentence-transformers>=3.0     # embedding model for chunk vectors (e.g. BGE/SciBERT-style)
-rank-bm25>=0.2                 # lexical (BM25) index
+# sentence-transformers>=3.0   # drop-in upgrade for TfidfSvdEmbedder once real network access
+                                # to model weights is available — implements the same EmbeddingModel
+                                # interface, so swapping it in doesn't require changing anything else
+# rank-bm25>=0.2                # NOT required — indexing/lexical_store.py hand-implements Okapi BM25
+                                # with no external dependency; uncomment only if you prefer the package
 
 # ── Phase 3: Hybrid Retrieval ─────────────────────────────────────────────────
-numpy>=1.26                    # vector math / fusion scoring
+# no new dependencies — retrieval/fusion.py and hybrid_retriever.py are pure
+# Python + the numpy/scikit-learn already listed above
 
 # ── Phase 4: Reranking & Evidence Selection ───────────────────────────────────
 # cross-encoder reranking uses sentence-transformers (already listed above)
