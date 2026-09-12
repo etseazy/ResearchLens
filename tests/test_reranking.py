@@ -9,23 +9,23 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from reranking.evidence_pipeline import EvidencePipeline
 from reranking.evidence_selector import EvidenceItem, EvidenceSelector
-from reranking.reranker import LexicalOverlapReranker
+from reranking.reranker import CrossEncoderReranker
 
 
-def test_reranker_prefers_exact_phrase_match():
-    corpus = [
-        "Sparse attention reduces block size and global tokens for efficiency.",
-        "This paper discusses transformers in a general and unrelated way.",
-        "We evaluate sparse attention block size choices in an ablation study.",
-    ]
-    reranker = LexicalOverlapReranker(corpus_texts=corpus)
+def test_reranker_scores_relevant_passage_higher():
+    # Neural cross-encoder should score a passage about the query topic higher
+    # than an unrelated passage
+    reranker = CrossEncoderReranker()
     query = "sparse attention block size"
+    
+    relevant_passage = "We evaluate sparse attention block size choices in an ablation study."
+    unrelated_passage = "This paper discusses transformers in a general and unrelated way."
 
-    exact_match_score = reranker.score(query, corpus[2])
-    unrelated_score = reranker.score(query, corpus[1])
+    relevant_score = reranker.score(query, relevant_passage)
+    unrelated_score = reranker.score(query, unrelated_passage)
 
-    assert exact_match_score > unrelated_score
-    print("Reranker exact-phrase-match test passed.")
+    assert relevant_score > unrelated_score
+    print(f"Reranker relevance test passed (relevant={relevant_score:.4f}, unrelated={unrelated_score:.4f}).")
 
 
 def test_mmr_prefers_diversity_over_a_near_duplicate():

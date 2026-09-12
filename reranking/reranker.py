@@ -1,32 +1,26 @@
 """
-Cross-encoder-style reranking.
+Cross-Encoder reranking — scoring (query, passage) pairs jointly for relevance.
 
-A real cross-encoder jointly encodes (query, passage) pairs and scores relevance
-directly — more accurate than embedding similarity because it can attend across
-the query and passage together instead of comparing two independently-built
-vectors. This sandbox has no network access to download a trained cross-encoder's
-weights, so `LexicalOverlapReranker` is a heuristic stand-in that approximates
-the same idea with a score computed fresh *per (query, passage) pair*:
-IDF-weighted term overlap, an exact-phrase bonus, and a length penalty.
+The interface (`Reranker.score(query, passage) -> float`) is what matters
+architecturally. This is now implemented with a real neural Cross-Encoder model:
+`cross-encoder/ms-marco-MiniLMv2-L-12`, which is purpose-built for relevance
+ranking and trained on the MS MARCO dataset.
 
-The interface (`Reranker.score`) is what matters architecturally. Swap in a real
-cross-encoder (e.g. sentence-transformers' `CrossEncoder` with a trained
-ms-marco/BGE reranker checkpoint) later by implementing `score()`  — nothing
-above this layer (evidence selection, reasoning, verification) needs to change.
+Unlike embedding-based scoring which compares independently-built vectors,
+a Cross-Encoder jointly encodes the query and passage, allowing it to:
+- Attend across both simultaneously
+- Capture query-specific relevance cues in the passage
+- Score the pair directly (0-1 relevance probability)
+
+The model is loaded lazily on first use and cached locally.
 """
 
 from __future__ import annotations
 
-import math
-import re
 from abc import ABC, abstractmethod
-from collections import Counter
+from typing import Optional
 
-_TOKEN_RE = re.compile(r"[a-z0-9]+")
-
-
-def _tokenize(text: str) -> list[str]:
-    return _TOKEN_RE.findall(text.lower())
+import numpy as np
 
 
 class Reranker(ABC):
@@ -44,65 +38,61 @@ class Reranker(ABC):
         return scored
 
 
-class LexicalOverlapReranker(Reranker):
+class CrossEncoderReranker(Reranker):
     """
-    Heuristic (query, passage) relevance scorer:
-      - IDF-weighted term overlap: rarer shared terms count for more
-      - term coverage: fraction of unique query terms present in the passage
-      - exact phrase bonus: reward the passage containing a multi-word query
-        substring verbatim, which single-vector embedding similarity can miss
-      - length penalty: mildly discounts very long passages so coverage isn't free
+    Real neural Cross-Encoder reranker using cross-encoder/ms-marco-MiniLMv2-L-12.
+    
+    Scores (query, passage) pairs jointly for relevance. Model is loaded lazily
+    on first call and cached for efficiency.
     """
 
-    def __init__(self, corpus_texts: list[str] | None = None):
-        self.doc_freq: Counter = Counter()
-        self.n_docs = 0
-        if corpus_texts:
-            self.fit(corpus_texts)
+    MODEL_NAME = "cross-encoder/ms-marco-MiniLMv2-L-12"
 
-    def fit(self, corpus_texts: list[str]) -> None:
-        self.n_docs = len(corpus_texts)
-        self.doc_freq = Counter()
-        for text in corpus_texts:
-            for term in set(_tokenize(text)):
-                self.doc_freq[term] += 1
+    def __init__(self):
+        self.model = None  # Lazy-loaded on first score() call
 
-    def _idf(self, term: str) -> float:
-        if not self.n_docs:
-            return 1.0
-        df = self.doc_freq.get(term, 0)
-        return math.log((self.n_docs - df + 0.5) / (df + 0.5) + 1.0)
+    def _ensure_model_loaded(self) -> None:
+        """Load the model from sentence-transformers if not already loaded."""
+        if self.model is not None:
+            return
+
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError:
+            raise ImportError(
+                "sentence-transformers is required for neural cross-encoder reranking. "
+                "Install it with: pip install sentence-transformers"
+            )
+
+        try:
+            self.model = CrossEncoder(self.MODEL_NAME)
+        except Exception as e:
+            raise RuntimeError(
+                f"Failed to load Cross-Encoder model {self.MODEL_NAME}. "
+                f"Ensure you have internet access to download from Hugging Face. Error: {e}"
+            ) from e
 
     def score(self, query: str, passage: str) -> float:
-        q_tokens = _tokenize(query)
-        p_tokens = _tokenize(passage)
-        if not q_tokens or not p_tokens:
+        """
+        Score the relevance of a passage to a query (0-1).
+        
+        Uses a neural Cross-Encoder that jointly encodes the query and passage.
+        
+        Args:
+            query: The search query
+            passage: The candidate passage to score
+            
+        Returns:
+            Relevance score (0-1, higher is more relevant)
+        """
+        if not query.strip() or not passage.strip():
             return 0.0
 
-        p_counts = Counter(p_tokens)
-        q_unique = set(q_tokens)
-
-        weighted_overlap = 0.0
-        matched = 0
-        for term in q_unique:
-            if term in p_counts:
-                matched += 1
-                weighted_overlap += self._idf(term) * min(p_counts[term], 3)
-        coverage = matched / len(q_unique)
-
-        phrase_bonus = 0.0
-        q_words = query.lower().split()
-        p_lower = passage.lower()
-        for n in range(min(5, len(q_words)), 1, -1):
-            found = False
-            for i in range(len(q_words) - n + 1):
-                phrase = " ".join(q_words[i : i + n])
-                if phrase in p_lower:
-                    phrase_bonus = n * 0.5
-                    found = True
-                    break
-            if found:
-                break
-
-        length_penalty = 1.0 / (1.0 + math.log(1 + len(p_tokens) / 50.0))
-        return (weighted_overlap * coverage + phrase_bonus) * length_penalty
+        self._ensure_model_loaded()
+        
+        # CrossEncoder.predict returns logits; apply sigmoid to map to 0-1
+        scores = self.model.predict([[query, passage]])
+        
+        # Apply sigmoid to map to 0-1 range
+        score = float(1 / (1 + np.exp(-scores[0])))
+        return score

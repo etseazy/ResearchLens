@@ -13,7 +13,7 @@ from __future__ import annotations
 from retrieval.hybrid_retriever import HybridRetriever
 
 from .evidence_selector import EvidenceItem, EvidenceSelector
-from .reranker import LexicalOverlapReranker, Reranker
+from .reranker import CrossEncoderReranker, Reranker
 
 
 class EvidencePipeline:
@@ -24,10 +24,9 @@ class EvidencePipeline:
         mmr_lambda: float = 0.7,
     ):
         self.retriever = HybridRetriever(index_dir)
-        # fit the reranker's IDF table on the whole corpus, same spirit as BM25 —
-        # rarer shared terms should count for more when scoring (query, passage) pairs
-        all_texts = [c.text for c in self.retriever.store.get_all_chunks()]
-        self.reranker = reranker or LexicalOverlapReranker(corpus_texts=all_texts)
+        # Neural cross-encoder reranker: jointly encodes (query, passage) pairs
+        # for more accurate relevance scoring than embedding similarity alone
+        self.reranker = reranker or CrossEncoderReranker()
         self.selector = EvidenceSelector(lam=mmr_lambda)
 
     def close(self):
