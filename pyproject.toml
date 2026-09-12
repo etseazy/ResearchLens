@@ -1,0 +1,24 @@
+[project]
+name = "researchlens-v2"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "etseazy", email = "shreyassharma@outlook.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "numpy>=1.26",
+    "pdfplumber>=0.11",
+    "pytest>=8.0",
+    "reportlab>=4.0",
+    "scikit-learn>=1.3",
+    "sentence-transformers>=3.0",
+]
+
+[project.scripts]
+researchlens-v2 = "researchlens_v2:main"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"

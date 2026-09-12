@@ -1,0 +1,55 @@
+# ResearchLens — requirements
+#
+# Install with:
+#   pip install -r requirements.txt
+#
+# Core dependencies (5 packages):
+#   pip install pdfplumber reportlab scikit-learn numpy sentence-transformers
+#
+# (sqlite3 and urllib are Python's standard library — no install needed.)
+
+# ── Phase 1: Ingestion & Structure-Aware Representation ─────────────────────
+pdfplumber>=0.11              # PDF text/layout/table extraction
+reportlab>=4.0                # synthetic test-paper generation for the sample fixtures
+
+# ── Phase 2: Structured Knowledge Store ──────────────────────────────────────
+sentence-transformers>=3.0    # SentenceTransformerEmbedder — neural semantic embeddings
+numpy>=1.26                   # vector math for embeddings + vector store
+scikit-learn>=1.3             # gap_analysis uses TF-IDF clustering of Limitations/Future Work
+# (metadata store uses sqlite3, stdlib — no package needed)
+
+# ── Phase 3: Hybrid Retrieval ─────────────────────────────────────────────────
+# no new dependencies — retrieval/fusion.py + hybrid_retriever.py are pure
+# Python + the numpy/scikit-learn already listed above
+
+# ── Phase 4: Reranking & Evidence Selection ───────────────────────────────────
+# no new dependencies — reranking/reranker.py (LexicalOverlapReranker) and
+# evidence_selector.py (MMR) are pure Python, no external package
+
+# ── Phase 5: Evidence-Grounded Reasoning & Citation Engine ────────────────────
+# no new dependencies — reasoning/llm_interface.py calls the Anthropic API
+# directly via `urllib` (stdlib). Set ANTHROPIC_API_KEY in your environment to
+# use the real API; without it, the system automatically falls back to the
+# local ExtractiveReasoner (still fully functional, just weaker prose)
+
+# ── Phase 6: Layered Intelligence ─────────────────────────────────────────────
+# no new dependencies — knowledge_graph.py is pure Python (no Neo4j needed at
+# this scale); verification.py reuses Phase 5's Anthropic call path;
+# gap_analysis.py reuses scikit-learn (already listed above) for clustering
+
+# ── Optional future upgrades (not required for anything currently built) ─────
+# rank-bm25>=0.2                # indexing/lexical_store.py hand-implements Okapi
+#                               # BM25 instead — uncomment only if you prefer the package
+# neo4j>=5.20                   # only worth it once the entity graph outgrows
+#                               # in-memory Python (thousands of papers, not tens)
+# sqlalchemy>=2.0                # only if/when metadata_store.py is ported from
+# psycopg2-binary>=2.9           # sqlite3 to Postgres for concurrent multi-user access
+# pgvector>=0.3
+# fastapi>=0.111                 # only needed if/when this is wrapped in a web API
+# uvicorn>=0.30
+# python-multipart>=0.0.9
+# celery>=5.4                    # only needed for background job processing at scale
+# redis>=5.0
+
+# ── Testing ────────────────────────────────────────────────────────────────
+pytest>=8.0
