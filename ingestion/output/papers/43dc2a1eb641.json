@@ -1,0 +1,2183 @@
+{
+  "paper_id": "43dc2a1eb641",
+  "source_file": "paper4.pdf",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "authors": [
+    "PatrickLewis",
+    "EthanPerez (cid:63)",
+    "AleksandraPiktus",
+    "FabioPetroni",
+    "VladimirKarpukhin",
+    "NamanGoyal",
+    "HeinrichKüttler",
+    "MikeLewis",
+    "Wen-tauYih",
+    "TimRocktäschel",
+    "SebastianRiedel",
+    "DouweKiela",
+    "r",
+    "p † FacebookAIResearch",
+    "UniversityCollegeLondon",
+    "(cid:63) NewYorkUniversity",
+    "A",
+    "plewis@fb.com"
+  ],
+  "num_pages": 19,
+  "sections": [
+    {
+      "name": "Front Matter",
+      "raw_heading": "",
+      "start_page": 0,
+      "end_page": 0,
+      "chunks": [
+        {
+          "chunk_id": "978dc1b5fff5",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Retrieval-Augmented Generation for"
+        },
+        {
+          "chunk_id": "7a4548f9bb5e",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Knowledge-Intensive NLP Tasks"
+        },
+        {
+          "chunk_id": "f548d92a21e7",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "PatrickLewis †‡ ,EthanPerez (cid:63) ,"
+        },
+        {
+          "chunk_id": "a303c98dbf5e",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "AleksandraPiktus † ,FabioPetroni † ,VladimirKarpukhin † ,NamanGoyal † ,HeinrichKüttler † , 1202"
+        },
+        {
+          "chunk_id": "ed663d863f0b",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "MikeLewis † ,Wen-tauYih † ,TimRocktäschel †‡ ,SebastianRiedel †‡ ,DouweKiela †"
+        },
+        {
+          "chunk_id": "26ea88c60d87",
+          "paper_id": "43dc2a1eb641",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "r p † FacebookAIResearch; ‡ UniversityCollegeLondon; (cid:63) NewYorkUniversity; A plewis@fb.com 21"
+        }
+      ]
+    },
+    {
+      "name": "Abstract",
+      "raw_heading": "Abstract",
+      "start_page": 0,
+      "end_page": 0,
+      "chunks": [
+        {
+          "chunk_id": "2273c55ed7d2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Abstract",
+          "subsection": null,
+          "page": 0,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "] L C Largepre-trainedlanguagemodelshavebeenshowntostorefactualknowledge . intheirparameters,andachievestate-of-the-artresultswhenfine-tunedondown- s streamNLPtasks. However,theirabilitytoaccessandpreciselymanipulateknowl- c [ edgeisstilllimited,andhenceonknowledge-intensivetasks,theirperformance lagsbehindtask-specificarchitectures.Additionally,providingprovenancefortheir 4v10411 decisionsandupdatingtheirworldknowledgeremainopenresearchproblems. Pre- trainedmodelswithadifferentiableaccessmechanismtoexplicitnon-parametric memoryhavesofarbeenonlyinvestigatedforextractivedownstreamtasks. We exploreageneral-purposefine-tuningrecipeforretrieval-augmentedgeneration (RAG)—modelswhichcombinepre-trainedparametricandnon-parametricmem- ory for language generation. We introduce RAG models where the parametric . memoryisapre-trainedseq2seqmodelandthenon-parametricmemoryisadense 5002 vectorindexofWikipedia,accessedwithapre-trainedneuralretriever. Wecom- paretwoRAGformulations,onewhichconditionsonthesameretrievedpassages acrossthewholegeneratedsequence,andanotherwhichcanusedifferentpassages : pertoken. Wefine-tuneandevaluateourmodelsonawiderangeofknowledge- v intensiveNLPtasksandsetthestateoftheartonthreeopendomainQAtasks, i X outperformingparametricseq2seqmodelsandtask-specificretrieve-and-extract architectures. Forlanguagegenerationtasks,wefindthatRAGmodelsgenerate r a morespecific,diverseandfactuallanguagethanastate-of-the-artparametric-only seq2seqbaseline."
+        }
+      ]
+    },
+    {
+      "name": "Introduction",
+      "raw_heading": "1 Introduction",
+      "start_page": 0,
+      "end_page": 1,
+      "chunks": [
+        {
+          "chunk_id": "5e69a0cde3be",
+          "paper_id": "43dc2a1eb641",
+          "section": "Introduction",
+          "subsection": null,
+          "page": 0,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Pre-trainedneurallanguagemodelshavebeenshowntolearnasubstantialamountofin-depthknowl- edgefromdata[47]. Theycandosowithoutanyaccesstoanexternalmemory,asaparameterized implicitknowledgebase[51,52]. Whilethisdevelopmentisexciting,suchmodelsdohavedown- sides: Theycannoteasilyexpandorrevisetheirmemory,can’tstraightforwardlyprovideinsightinto theirpredictions,andmayproduce“hallucinations”[38]. Hybridmodelsthatcombineparametric memorywithnon-parametric(i.e.,retrieval-based)memories[20,26,48]canaddresssomeofthese issuesbecauseknowledgecanbedirectlyrevisedandexpanded,andaccessedknowledgecanbe inspected and interpreted. REALM [20] and ORQA [31], two recently introduced models that combinemaskedlanguagemodels[8]withadifferentiableretriever,haveshownpromisingresults,"
+        },
+        {
+          "chunk_id": "547abd7d948c",
+          "paper_id": "43dc2a1eb641",
+          "section": "Introduction",
+          "subsection": null,
+          "page": 1,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Define \"middle ear\" (x) The middle ear includes End-to-End Backprop through q and p the tympanic cavity and θ Question Answering: the three ossicles. (y) Question Query Query Retriever p Document Generator pθ Question Answering: η Encoder Index Answer Generation (Non-Parametric) (Parametric) Barack Obama was d(z) q(x) z supports (y) born in Hawaii. (x) 4 Fact Verification: Fact Query z 3 Margin- Fact Verification: z Label Generation"
+        }
+      ]
+    },
+    {
+      "name": "Alize",
+      "raw_heading": "2 alize",
+      "start_page": 1,
+      "end_page": 1,
+      "chunks": [
+        {
+          "chunk_id": "2377371857cb",
+          "paper_id": "43dc2a1eb641",
+          "section": "Alize",
+          "subsection": null,
+          "page": 1,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "The Divine q MIPS z p"
+        }
+      ]
+    },
+    {
+      "name": "Θ This 14Th Century Work",
+      "raw_heading": "1 θ This 14th century work",
+      "start_page": 1,
+      "end_page": 1,
+      "chunks": [
+        {
+          "chunk_id": "c8b4230966a1",
+          "paper_id": "43dc2a1eb641",
+          "section": "Θ This 14Th Century Work",
+          "subsection": null,
+          "page": 1,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Comedy (x) is divided into 3 Jeopardy Question sections: \"Inferno\", Generation: \"Purgatorio\" & Answer Query \"Paradiso\" (y) Question Generation"
+        },
+        {
+          "chunk_id": "d49c77fbc6b6",
+          "paper_id": "43dc2a1eb641",
+          "section": "Θ This 14Th Century Work",
+          "subsection": null,
+          "page": 1,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Figure1:Overviewofourapproach.Wecombineapre-trainedretriever( QueryEncoder + Document Index )withapre-trainedseq2seqmodel( Generator )andfine-tuneend-to-end. Forquery x ,weuse MaximumInnerProductSearch(MIPS)tofindthetop-Kdocuments z . Forfinalprediction y ,we i treat z asalatentvariableandmarginalizeoverseq2seqpredictionsgivendifferentdocuments."
+        },
+        {
+          "chunk_id": "9e3b933c0ead",
+          "paper_id": "43dc2a1eb641",
+          "section": "Θ This 14Th Century Work",
+          "subsection": null,
+          "page": 1,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "buthaveonlyexploredopen-domainextractivequestionanswering. Here,webringhybridparametric andnon-parametricmemorytothe“workhorseofNLP,”i.e. sequence-to-sequence(seq2seq)models. Weendowpre-trained,parametric-memorygenerationmodelswithanon-parametricmemorythrough ageneral-purposefine-tuningapproachwhichwerefertoasretrieval-augmentedgeneration(RAG). WebuildRAGmodelswheretheparametricmemoryisapre-trainedseq2seqtransformer,andthe non-parametricmemoryisadensevectorindexofWikipedia,accessedwithapre-trainedneural retriever. Wecombinethesecomponentsinaprobabilisticmodeltrainedend-to-end(Fig. 1). The retriever(DensePassageRetriever[26],henceforthDPR)provideslatentdocumentsconditionedon theinput,andtheseq2seqmodel(BART[32])thenconditionsontheselatentdocumentstogetherwith theinputtogeneratetheoutput. Wemarginalizethelatentdocumentswithatop-Kapproximation, eitheronaper-outputbasis(assumingthesamedocumentisresponsibleforalltokens)oraper-token basis(wheredifferentdocumentsareresponsiblefordifferenttokens). LikeT5[51]orBART,RAG canbefine-tunedonanyseq2seqtask,wherebyboththegeneratorandretrieverarejointlylearned. Therehasbeenextensivepreviousworkproposingarchitecturestoenrichsystemswithnon-parametric memorywhicharetrainedfromscratchforspecifictasks, e.g. memorynetworks[64,55], stack- augmented networks [25] and memory layers [30]. In contrast, we explore a setting where both parametricandnon-parametricmemorycomponentsarepre-trainedandpre-loadedwithextensive knowledge. Crucially,byusingpre-trainedaccessmechanisms,theabilitytoaccessknowledgeis presentwithoutadditionaltraining. Ourresultshighlightthebenefitsofcombiningparametricandnon-parametricmemorywithgenera- tionfor knowledge-intensivetasks —tasksthathumanscouldnotreasonablybeexpectedtoperform withoutaccesstoanexternalknowledgesource. OurRAGmodelsachievestate-of-the-artresults onopenNaturalQuestions[29],WebQuestions[3]andCuratedTrec[2]andstronglyoutperform recentapproachesthatusespecialisedpre-trainingobjectivesonTriviaQA[24]. Despitethesebeing extractivetasks,wefindthatunconstrainedgenerationoutperformspreviousextractiveapproaches. Forknowledge-intensivegeneration,weexperimentwithMS-MARCO[1]andJeopardyquestion generation, and we find that our models generate responses that are more factual, specific, and diversethanaBARTbaseline. ForFEVER[56]factverification,weachieveresultswithin4.3%of state-of-the-artpipelinemodelswhichusestrongretrievalsupervision. Finally,wedemonstratethat thenon-parametricmemorycanbereplacedtoupdatethemodels’knowledgeastheworldchanges. 1"
+        }
+      ]
+    },
+    {
+      "name": "Methods",
+      "raw_heading": "2 Methods",
+      "start_page": 1,
+      "end_page": 3,
+      "chunks": [
+        {
+          "chunk_id": "a4a1b8448e5c",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": null,
+          "page": 1,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "WeexploreRAGmodels,whichusetheinputsequence x toretrievetextdocuments z andusethem as additional context when generating the target sequence y . As shown in Figure 1, our models leveragetwocomponents: (i)aretriever p ( z | x ) withparameters η thatreturns(top-Ktruncated) η distributionsovertextpassagesgivenaquery x and(ii)agenerator p ( y | x,z,y ) parametrized θ i 1: i − 1 1 Code to run experiments with RAG has been open-sourced as part of the HuggingFace Transform- ersLibrary[66]andcanbefoundat https://github.com/huggingface/transformers/blob/master/ examples/rag/ .AninteractivedemoofRAGmodelscanbefoundat https://huggingface.co/rag/"
+        },
+        {
+          "chunk_id": "2ca90e56f4b9",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": null,
+          "page": 1,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "2"
+        },
+        {
+          "chunk_id": "4da36138889f",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": null,
+          "page": 2,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "by θ thatgeneratesacurrenttokenbasedonacontextoftheprevious i − 1 tokens y ,theoriginal 1: i − 1 input x andaretrievedpassage z . Totraintheretrieverandgeneratorend-to-end,wetreattheretrieveddocumentasalatentvariable. Weproposetwomodelsthatmarginalizeoverthelatentdocumentsindifferentwaystoproducea distributionovergeneratedtext. Inoneapproach, RAG-Sequence ,themodelusesthesamedocument topredicteachtargettoken. Thesecondapproach, RAG-Token ,canpredicteachtargettokenbased onadifferentdocument. Inthefollowing,weformallyintroducebothmodelsandthendescribethe p and p components,aswellasthetraininganddecodingprocedure. η θ"
+        },
+        {
+          "chunk_id": "9364bf34d8c9",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Models",
+          "page": 2,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "RAG-SequenceModel TheRAG-Sequencemodelusesthesameretrieveddocumenttogenerate thecomplete sequence . Technically,ittreatstheretrieveddocumentasasinglelatentvariablethat ismarginalizedtogettheseq2seqprobability p ( y | x ) viaatop-Kapproximation. Concretely,the topKdocumentsareretrievedusingtheretriever,andthegeneratorproducestheoutputsequence probabilityforeachdocument,whicharethenmarginalized, N (cid:88) (cid:88) (cid:89) p ( y | x ) ≈ p ( z | x ) p ( y | x,z ) = p ( z | x ) p ( y | x,z,y ) RAG-Sequence η θ η θ i 1: i − 1 z ∈ top- k ( p ( ·| x )) z ∈ top- k ( p ( ·| x )) i"
+        },
+        {
+          "chunk_id": "9978d79ecc2a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Models",
+          "page": 2,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "RAG-TokenModel IntheRAG-Tokenmodelwecandrawadifferentlatentdocumentforeach target token andmarginalizeaccordingly. Thisallowsthegeneratortochoosecontentfromseveral documents when producing an answer. Concretely, the top K documents are retrieved using the retriever,andthenthegeneratorproducesadistributionforthenextoutputtokenforeachdocument, beforemarginalizing,andrepeatingtheprocesswiththefollowingoutputtoken,Formally,wedefine: N (cid:89) (cid:88) p ( y | x ) ≈ p ( z | x ) p ( y | x,z,y ) RAG-Token η θ i 1: i − 1 i z ∈ top- k ( p ( ·| x ))"
+        },
+        {
+          "chunk_id": "60426dc304a6",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Models",
+          "page": 2,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "Finally,wenotethatRAGcanbeusedforsequenceclassificationtasksbyconsideringthetargetclass asatargetsequenceoflengthone,inwhichcaseRAG-SequenceandRAG-Tokenareequivalent."
+        },
+        {
+          "chunk_id": "f64ab4ef446b",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Retriever: DPR",
+          "page": 2,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "Theretrievalcomponent p ( z | x ) isbasedonDPR[26]. DPRfollowsabi-encoderarchitecture: η (cid:0) (cid:62) (cid:1) p ( z | x ) ∝ exp d ( z ) q ( x ) d ( z )= BERT ( z ) , q ( x )= BERT ( x ) η d q where d ( z ) isadenserepresentationofadocumentproducedbyaBERT documentencoder [8], BASE and q ( x ) aqueryrepresentationproducedbya queryencoder ,alsobasedonBERT . Calculating BASE top-k ( p ( ·| x )) ,thelistof k documents z withhighestpriorprobability p ( z | x ) ,isaMaximumInner η η ProductSearch(MIPS)problem,whichcanbeapproximatelysolvedinsub-lineartime[23]. Weuse apre-trainedbi-encoderfromDPRtoinitializeourretrieverandtobuildthedocumentindex. This retrieverwastrainedtoretrievedocumentswhichcontainanswerstoTriviaQA[24]questionsand NaturalQuestions[29]. Werefertothedocumentindexasthe non-parametricmemory ."
+        },
+        {
+          "chunk_id": "d38195973c8f",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Generator: BART",
+          "page": 2,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "Thegeneratorcomponent p ( y | x,z,y ) couldbemodelledusinganyencoder-decoder. Weuse θ i 1: i − 1 BART-large[32],apre-trainedseq2seqtransformer[58]with400Mparameters.Tocombinetheinput x withtheretrievedcontent z whengeneratingfromBART,wesimplyconcatenatethem. BARTwas pre-trainedusingadenoisingobjectiveandavarietyofdifferentnoisingfunctions. Ithasobtained state-of-the-artresultsonadiversesetofgenerationtasksandoutperformscomparably-sizedT5 models[32]. WerefertotheBARTgeneratorparameters θ asthe parametricmemory henceforth."
+        },
+        {
+          "chunk_id": "2cd72b716a47",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Training",
+          "page": 2,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "We jointly train the retriever and generator components without any direct supervision on what documentshouldberetrieved. Givenafine-tuningtrainingcorpusofinput/outputpairs ( x ,y ) ,we j j"
+        },
+        {
+          "chunk_id": "bafedf78175e",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Training",
+          "page": 2,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "3"
+        },
+        {
+          "chunk_id": "d2bb8f81eb9d",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Training",
+          "page": 3,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "(cid:80) minimizethenegativemarginallog-likelihoodofeachtarget, − log p ( y | x ) usingstochastic j j j gradientdescentwithAdam[28]. UpdatingthedocumentencoderBERT duringtrainingiscostlyas d itrequiresthedocumentindextobeperiodicallyupdatedasREALMdoesduringpre-training[20]. We do not find this step necessary for strong performance, and keep the document encoder (and index)fixed,onlyfine-tuningthequeryencoderBERT andtheBARTgenerator. q"
+        },
+        {
+          "chunk_id": "6ef841f008da",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Decoding",
+          "page": 3,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "Attesttime,RAG-SequenceandRAG-Tokenrequiredifferentwaystoapproximate argmax p ( y | x ) . y"
+        },
+        {
+          "chunk_id": "3ef8f2283b61",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Decoding",
+          "page": 3,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "RAG-Token The RAG-Token model can be seen as a standard, autoregressive seq2seq genera- (cid:48) (cid:80) tor with transition probability: p ( y | x,y ) = p ( z | x ) p ( y | x,z ,y ) To θ i 1: i − 1 z ∈ top- k ( p ( ·| x )) η i θ i i 1: i − 1 decode,wecanplug p (cid:48) ( y | x,y ) intoastandardbeamdecoder. θ i 1: i − 1"
+        },
+        {
+          "chunk_id": "606f27098093",
+          "paper_id": "43dc2a1eb641",
+          "section": "Methods",
+          "subsection": "Decoding",
+          "page": 3,
+          "order": 13,
+          "chunk_type": "paragraph",
+          "text": "RAG-Sequence ForRAG-Sequence,thelikelihood p ( y | x ) doesnotbreakintoaconventionalper- tokenlikelihood,hencewecannotsolveitwithasinglebeamsearch. Instead,werunbeamsearchfor eachdocument z ,scoringeachhypothesisusing p ( y | x,z,y ) . Thisyieldsasetofhypotheses θ i 1: i − 1 Y ,someofwhichmaynothaveappearedinthebeamsofalldocuments. Toestimatetheprobability of an hypothesis y we run an additional forward pass for each document z for which y does not appearinthebeam,multiplygeneratorprobabilitywith p ( z | x ) andthensumtheprobabilitiesacross η beamsforthemarginals. Werefertothisdecodingprocedureas“ThoroughDecoding.” Forlonger outputsequences, | Y | canbecomelarge,requiringmanyforwardpasses. Formoreefficientdecoding, wecanmakeafurtherapproximationthat p ( y | x,z ) ≈ 0 where y wasnotgeneratedduringbeam θ i searchfrom x,z . Thisavoidstheneedtorunadditionalforwardpassesoncethecandidateset Y has i beengenerated. Werefertothisdecodingprocedureas“FastDecoding.”"
+        }
+      ]
+    },
+    {
+      "name": "Experiments",
+      "raw_heading": "3 Experiments",
+      "start_page": 3,
+      "end_page": 4,
+      "chunks": [
+        {
+          "chunk_id": "7ccb9b39e3b7",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": null,
+          "page": 3,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "WeexperimentwithRAGinawiderangeofknowledge-intensivetasks. Forallexperiments,weuse asingleWikipediadumpforournon-parametricknowledgesource. FollowingLeeetal.[31]and Karpukhinetal.[26],weusetheDecember2018dump. EachWikipediaarticleissplitintodisjoint 100-wordchunks,tomakeatotalof21Mdocuments. Weusethedocumentencodertocomputean embeddingforeachdocument,andbuildasingleMIPSindexusingFAISS[23]withaHierarchical NavigableSmallWorldapproximationforfastretrieval[37]. Duringtraining,weretrievethetop k documentsforeachquery. Weconsider k ∈{ 5 , 10 } fortrainingandset k fortesttimeusingdev data. Wenowdiscussexperimentaldetailsforeachtask."
+        },
+        {
+          "chunk_id": "c7b69494297b",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "Open-domainQuestionAnswering",
+          "page": 3,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Open-domainquestionanswering(QA)isanimportantreal-worldapplicationandcommontestbed forknowledge-intensivetasks[20]. Wetreatquestionsandanswersasinput-outputtextpairs ( x,y ) andtrainRAGbydirectlyminimizingthenegativelog-likelihoodofanswers. WecompareRAGto thepopularextractiveQAparadigm[5,7,31,26],whereanswersareextractedspansfromretrieved documents, relying primarily on non-parametric knowledge. We also compare to “Closed-Book QA”approaches[52],which,likeRAG,generateanswers,butwhichdonotexploitretrieval,instead relyingpurelyonparametricknowledge.Weconsiderfourpopularopen-domainQAdatasets:Natural Questions(NQ)[29],TriviaQA(TQA)[24]. WebQuestions(WQ)[3]andCuratedTrec(CT)[2]. As CTandWQaresmall,wefollowDPR[26]byinitializingCTandWQmodelswithourNQRAG model. Weusethesametrain/dev/testsplitsaspriorwork[31,26]andreportExactMatch(EM) scores. ForTQA,tocomparewithT5[52],wealsoevaluateontheTQAWikitestset."
+        },
+        {
+          "chunk_id": "652c9dfdda08",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AbstractiveQuestionAnswering",
+          "page": 3,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "RAGmodelscangobeyondsimpleextractiveQAandanswerquestionswithfree-form,abstractive textgeneration. TotestRAG’snaturallanguagegeneration(NLG)inaknowledge-intensivesetting, we use the MSMARCO NLG task v2.1 [43]. The task consists of questions, ten gold passages retrieved from a search engine for each question, and a full sentence answer annotated from the retrievedpassages. Wedonotusethesuppliedpassages,onlythequestionsandanswers,totreat"
+        },
+        {
+          "chunk_id": "d74e15f02f0f",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AbstractiveQuestionAnswering",
+          "page": 3,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "4"
+        },
+        {
+          "chunk_id": "d5ef0d243009",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AbstractiveQuestionAnswering",
+          "page": 4,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "MSMARCOasanopen-domainabstractiveQAtask. MSMARCOhassomequestionsthatcannotbe answeredinawaythatmatchesthereferenceanswerwithoutaccesstothegoldpassages,suchas “WhatistheweatherinVolcano,CA?”soperformancewillbelowerwithoutusinggoldpassages. WealsonotethatsomeMSMARCOquestionscannotbeansweredusingWikipediaalone. Here, RAGcanrelyonparametricknowledgetogeneratereasonableresponses."
+        },
+        {
+          "chunk_id": "475c6a3f8400",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "JeopardyQuestionGeneration",
+          "page": 4,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "ToevaluateRAG’sgenerationabilitiesinanon-QAsetting,westudyopen-domainquestiongen- eration. Ratherthanusequestionsfromstandardopen-domainQAtasks,whichtypicallyconsist ofshort,simplequestions,weproposethemoredemandingtaskofgeneratingJeopardyquestions. Jeopardyisanunusualformatthatconsistsoftryingtoguessanentityfromafactaboutthatentity. Forexample,“TheWorldCup”istheanswertothequestion“In1986Mexicoscoredasthefirst country to host this international sports competition twice.” As Jeopardy questions are precise, factualstatements,generatingJeopardyquestionsconditionedontheiranswerentitiesconstitutesa challengingknowledge-intensivegenerationtask. We use the splits from SearchQA [10], with 100K train, 14K dev, and 27K test examples. As thisisanewtask,wetrainaBARTmodelforcomparison. Following[67],weevaluateusingthe SQuAD-tuned Q-BLEU-1 metric [42]. Q-BLEU is a variant of BLEU with a higher weight for matching entities and has higher correlation with human judgment for question generation than standardmetrics. Wealsoperformtwohumanevaluations,onetoassessgenerationfactuality,and oneforspecificity.Wedefinefactualityaswhetherastatementcanbecorroboratedbytrustedexternal sources,andspecificityashighmutualdependencebetweentheinputandoutput[33]. Wefollow bestpracticeandusepairwisecomparativeevaluation[34]. Evaluatorsareshownananswerandtwo generatedquestions,onefromBARTandonefromRAG.Theyarethenaskedtopickoneoffour options—quuestionAisbetter,questionBisbetter,botharegood,orneitherisgood."
+        },
+        {
+          "chunk_id": "9b67ebb30b17",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 4,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "FEVER [56] requires classifying whether a natural language claim is supported or refuted by Wikipedia, or whether there is not enough information to decide. The task requires retrieving evidence from Wikipedia relating to the claim and then reasoning over this evidence to classify whethertheclaimistrue,false,orunverifiablefromWikipediaalone. FEVERisaretrievalproblem coupledwithanchallengingentailmentreasoningtask. Italsoprovidesanappropriatetestbedfor exploringtheRAGmodels’abilitytohandleclassificationratherthangeneration. WemapFEVER classlabels(supports, refutes, ornotenoughinfo)tosingleoutputtokensanddirectlytrainwith claim-classpairs. Crucially,unlikemostotherapproachestoFEVER,wedonotusesupervisionon retrievedevidence. Inmanyreal-worldapplications,retrievalsupervisionsignalsaren’tavailable,and modelsthatdonotrequiresuchsupervisionwillbeapplicabletoawiderrangeoftasks. Weexplore twovariants: thestandard3-wayclassificationtask(supports/refutes/notenoughinfo)andthe2-way (supports/refutes)taskstudiedinThorneandVlachos[57]. Inbothcaseswereportlabelaccuracy."
+        }
+      ]
+    },
+    {
+      "name": "Experiments",
+      "raw_heading": "4 Results",
+      "start_page": 4,
+      "end_page": 7,
+      "chunks": [
+        {
+          "chunk_id": "4438318b6073",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "Open-domainQuestionAnswering",
+          "page": 4,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Table 1 shows results for RAG along with state-of-the-art models. On all four open-domain QA tasks,RAGsetsanewstateoftheart(onlyontheT5-comparablesplitforTQA).RAGcombines thegenerationflexibilityofthe“closed-book”(parametriconly)approachesandtheperformanceof \"open-book\"retrieval-basedapproaches. UnlikeREALMandT5+SSM,RAGenjoysstrongresults withoutexpensive,specialized“salientspanmasking”pre-training[20]. ItisworthnotingthatRAG’s retrieverisinitializedusingDPR’sretriever,whichusesretrievalsupervisiononNaturalQuestions andTriviaQA.RAGcomparesfavourablytotheDPRQAsystem,whichusesaBERT-based“cross- encoder”tore-rankdocuments,alongwithanextractivereader. RAGdemonstratesthatneithera re-rankernorextractivereaderisnecessaryforstate-of-the-artperformance. Thereareseveraladvantagestogeneratinganswersevenwhenitispossibletoextractthem. Docu- mentswithcluesabouttheanswerbutdonotcontaintheanswerverbatimcanstillcontributetowards acorrectanswerbeinggenerated,whichisnotpossiblewithstandardextractiveapproaches,leading"
+        },
+        {
+          "chunk_id": "36f4f2169dd7",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "Open-domainQuestionAnswering",
+          "page": 4,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "5"
+        },
+        {
+          "chunk_id": "50b328eccfdd",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "Open-domainQuestionAnswering",
+          "page": 5,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "Table1:Open-DomainQATestScores.ForTQA, Table2:GenerationandclassificationTestScores. left column uses the standard test set for Open- MS-MARCOSotAis[4],FEVER-3is[68]and Domain QA, right column uses the TQA-Wiki FEVER-2 is [57] *Uses gold context/evidence. testset. SeeAppendixDforfurtherdetails. Bestmodelwithoutgoldaccessunderlined."
+        },
+        {
+          "chunk_id": "e5959d4c9419",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "Open-domainQuestionAnswering",
+          "page": 5,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Model NQ TQA WQ CT Model Jeopardy MSMARCO FVR3 FVR2 Closed T5-11B[52] 34.5 - /50.1 37.4 - B-1 QB-1 R-L B-1 LabelAcc. Book T5-11B+SSM[52] 36.6 - /60.5 44.7 - SotA - - 49.8 * 49.9 * 76.8 92.2 * Open REALM[20] 40.4 - / - 40.7 46.8 Book DPR[26] 41.5 57.9 / - 41.1 50.6 BART 15.1 19.7 38.2 41.6 64.0 81.1 RAG-Token 44.1 55.2/66.1 45.5 50.0 RAG-Tok. 17.3 22.2 40.1 41.5"
+        },
+        {
+          "chunk_id": "e0396a632c1b",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "89.5",
+          "page": 5,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "RAG-Seq. 44.5 56.8/ 68.0 45.2 52.2 RAG-Seq. 14.7 21.4 40.8 44.2"
+        },
+        {
+          "chunk_id": "d833b7c358ec",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "89.5",
+          "page": 5,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "tomoreeffectivemarginalizationoverdocuments. Furthermore,RAGcangeneratecorrectanswers evenwhenthecorrectanswerisnotinanyretrieveddocument,achieving11.8%accuracyinsuch casesforNQ,whereanextractivemodelwouldscore0%."
+        },
+        {
+          "chunk_id": "6d1bbd6c1fa2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AbstractiveQuestionAnswering",
+          "page": 5,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "AsshowninTable2,RAG-SequenceoutperformsBARTonOpenMS-MARCONLGby2.6Bleu points and 2.6 Rouge-L points. RAG approaches state-of-the-art model performance, which is impressivegiventhat(i)thosemodelsaccessgoldpassageswithspecificinformationrequiredto generatethereferenceanswer,(ii)manyquestionsareunanswerablewithoutthegoldpassages,and (iii)notallquestionsareanswerablefromWikipediaalone. Table3showssomegeneratedanswers fromourmodels. Qualitatively,wefindthatRAGmodelshallucinatelessandgeneratefactually correcttextmoreoftenthanBART.Later,wealsoshowthatRAGgenerationsaremorediversethan BARTgenerations(see§4.5)."
+        },
+        {
+          "chunk_id": "c38f0f606336",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "JeopardyQuestionGeneration",
+          "page": 5,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "Table2showsthatRAG-TokenperformsbetterthanRAG-SequenceonJeopardyquestiongeneration, withbothmodelsoutperformingBARTonQ-BLEU-1. 4showshumanevaluationresults,over452 pairsofgenerationsfromBARTandRAG-Token. EvaluatorsindicatedthatBARTwasmorefactual thanRAGinonly7.1%ofcases,whileRAGwasmorefactualin42.7%ofcases,andbothRAGand BARTwerefactualinafurther17%ofcases,clearlydemonstratingtheeffectivenessofRAGon thetaskoverastate-of-the-artgenerationmodel. EvaluatorsalsofindRAGgenerationstobemore specificbyalargemargin. Table3showstypicalgenerationsfromeachmodel. Jeopardyquestionsoftencontaintwoseparatepiecesofinformation,andRAG-Tokenmayperform bestbecauseitcangenerateresponsesthatcombinecontentfromseveraldocuments. Figure2shows anexample. Whengenerating“Sun”, theposteriorishighfordocument2whichmentions“The Sun Also Rises”. Similarly, document 1 dominates the posterior when “A Farewell to Arms” is generated. Intriguingly,afterthefirsttokenofeachbookisgenerated,thedocumentposteriorflattens. Thisobservationsuggeststhatthegeneratorcancompletethetitleswithoutdependingonspecific documents. Inotherwords,themodel’sparametricknowledgeissufficienttocompletethetitles. We findevidenceforthishypothesisbyfeedingtheBART-onlybaselinewiththepartialdecoding \"The Sun . BARTcompletesthegeneration \"TheSunAlsoRises\"isanovelbythisauthorof\"TheSun AlsoRises\" indicatingthetitle\"TheSunAlsoRises\"isstoredinBART’sparameters. Similarly, BART will complete the partial decoding \"TheSunAlsoRises\"isanovelbythisauthorof\"A with \"TheSunAlsoRises\"isanovelbythisauthorof\"AFarewelltoArms\" . Thisexampleshows howparametricandnon-parametricmemories worktogether —thenon-parametriccomponenthelps toguidethegeneration,drawingoutspecificknowledgestoredintheparametricmemory."
+        },
+        {
+          "chunk_id": "70784a46ce6a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 5,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "Table 2 shows our results on FEVER. For 3-way classification, RAG scores are within 4.3% of state-of-the-artmodels,whicharecomplexpipelinesystemswithdomain-specificarchitecturesand substantialengineering,trainedusingintermediateretrievalsupervision,whichRAGdoesnotrequire."
+        },
+        {
+          "chunk_id": "a74cb7f0b286",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 5,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "6"
+        },
+        {
+          "chunk_id": "4cb1f5237d92",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 6,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "Document1 :hisworksareconsideredclassicsofAmerican Doc1 literature...Hiswartimeexperiencesformedthebasisforhisnovel Doc2 ”AFarewelltoArms” (1929)... Doc3 Document2 :...artistsofthe1920s”LostGeneration”expatriate Doc4 community.Hisdebutnovel, ”TheSunAlsoRises” ,waspublished in1926. Doc5 O S ” h e n s o R e s ” i s a e l b y i s o r o f ” A r e ll t o m s ” T u l s v h h a w e B S A i o t t F A r n u a Figure2: RAG-Tokendocumentposterior p ( z | x,y ,y ) foreachgeneratedtokenforinput“Hem- i i − i ingway\"forJeopardygenerationwith5retrieveddocuments. Theposteriorfordocument1ishigh whengenerating“AFarewelltoArms\"andfordocument2whengenerating“TheSunAlsoRises\"."
+        },
+        {
+          "chunk_id": "34470d6339e0",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 6,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "Table3: Examplesfromgenerationtasks. RAGmodelsgeneratemorespecificandfactuallyaccurate responses. ‘?’ indicatesfactuallyincorrectresponses,*indicatespartiallycorrectresponses."
+        },
+        {
+          "chunk_id": "ace4be184cdb",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 6,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "Task Input Model Generation BART ? Themiddleearisthepartoftheearbetweenthemiddleearandthenose. definemiddle RAG-T Themiddleearistheportionoftheearinternaltotheeardrum. ear MS- RAG-S Themiddleearincludesthetympaniccavityandthethreeossicles. MARCO whatcurrency BART ThecurrencyneededinScotlandisPoundsterling. neededin RAG-T PoundisthecurrencyneededinScotland. scotland RAG-S ThecurrencyneededinScotlandisthepoundsterling. BART ? ThisstatehasthelargestnumberofcountiesintheU.S. Jeopardy Washington RAG-T It’stheonlyU.S.statenamedforaU.S.president Question RAG-S It’sthestatewhereyou’llfindMountRainierNationalPark Gener BART * ThisepicpoembyDanteisdividedinto3parts:theInferno,thePurgatorio&thePurgatorio -ation TheDivine RAG-T Dante’s\"Inferno\"isthefirstpartofthisepicpoem Comedy RAG-S This14thcenturyworkisdividedinto3sections:\"Inferno\",\"Purgatorio\"&\"Paradiso\""
+        },
+        {
+          "chunk_id": "a9a9507a5382",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "FactVerification",
+          "page": 6,
+          "order": 13,
+          "chunk_type": "paragraph",
+          "text": "For2-wayclassification,wecompareagainstThorneandVlachos[57],whotrainRoBERTa[35] toclassifytheclaimastrueorfalsegiventhegoldevidencesentence. RAGachievesanaccuracy within2.7%ofthismodel,despitebeingsuppliedwithonlytheclaimandretrievingitsownevidence. WealsoanalyzewhetherdocumentsretrievedbyRAGcorrespondtodocumentsannotatedasgold evidenceinFEVER.Wecalculatetheoverlapinarticletitlesbetweenthetop k documentsretrieved byRAGandgoldevidenceannotations. Wefindthatthetopretrieveddocumentisfromagoldarticle in71%ofcases,andagoldarticleispresentinthetop10retrievedarticlesin90%ofcases."
+        },
+        {
+          "chunk_id": "d4518b97c626",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 6,
+          "order": 14,
+          "chunk_type": "paragraph",
+          "text": "Generation Diversity Section 4.3 shows that RAG models are more factual and specific than BARTforJeopardyquestiongeneration. Followingrecentworkondiversity-promotingdecoding [33,59,39],wealsoinvestigategenerationdiversitybycalculatingtheratioofdistinctngramsto totalngramsgeneratedbydifferentmodels. Table5showsthatRAG-Sequence’sgenerationsare morediversethanRAG-Token’s,andbotharesignificantlymorediversethanBARTwithoutneeding anydiversity-promotingdecoding."
+        },
+        {
+          "chunk_id": "58ce46c13561",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 6,
+          "order": 15,
+          "chunk_type": "paragraph",
+          "text": "RetrievalAblations AkeyfeatureofRAGislearningtoretrieverelevantinformationforthetask. Toassesstheeffectivenessoftheretrievalmechanism,werunablationswherewefreezetheretriever duringtraining. AsshowninTable6,learnedretrievalimprovesresultsforalltasks. WecompareRAG’sdenseretrievertoawordoverlap-basedBM25retriever[53]. Here,wereplace RAG’sretrieverwithafixedBM25system,anduseBM25retrievalscoresaslogitswhencalculating p ( z | x ) .Table6showstheresults.ForFEVER,BM25performsbest,perhapssinceFEVERclaimsare heavilyentity-centricandthuswell-suitedforwordoverlap-basedretrieval. Differentiableretrieval improvesresultsonallothertasks,especiallyforOpen-DomainQA,whereitiscrucial."
+        },
+        {
+          "chunk_id": "2c9b7dc89a38",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 6,
+          "order": 16,
+          "chunk_type": "paragraph",
+          "text": "Indexhot-swapping Anadvantageofnon-parametricmemorymodelslikeRAGisthatknowledge canbeeasilyupdatedattesttime. Parametric-onlymodelslikeT5orBARTneedfurthertrainingto updatetheirbehaviorastheworldchanges. Todemonstrate,webuildanindexusingtheDrQA[5] WikipediadumpfromDecember2016andcompareoutputsfromRAGusingthisindextothenewer indexfromourmainresults(December2018). Wepreparealistof82worldleaderswhohadchanged"
+        },
+        {
+          "chunk_id": "75ba32c96508",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 6,
+          "order": 17,
+          "chunk_type": "paragraph",
+          "text": "7"
+        },
+        {
+          "chunk_id": "faa0a7e54ac5",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 7,
+          "order": 18,
+          "chunk_type": "paragraph",
+          "text": "Table 4: Human assessments for the Jeopardy Table 5: Ratio of distinct to total tri-grams for QuestionGenerationTask. generationtasks."
+        },
+        {
+          "chunk_id": "ebc9e3548ea4",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 7,
+          "order": 19,
+          "chunk_type": "paragraph",
+          "text": "Factuality Specificity MSMARCO JeopardyQGen BARTbetter 7.1% 16.8% Gold 89.6% 90.0% RAGbetter 42.7% 37.4% BART 70.7% 32.4% Bothgood 11.7% 11.8% RAG-Token 77.8% 46.8% Bothpoor 17.7% 6.9% RAG-Seq. 83.5% 53.8% Nomajority 20.8% 20.1%"
+        },
+        {
+          "chunk_id": "701f2947efe2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 7,
+          "order": 20,
+          "chunk_type": "paragraph",
+          "text": "Table6:Ablationsonthedevset.AsFEVERisaclassificationtask,bothRAGmodelsareequivalent."
+        },
+        {
+          "chunk_id": "4ec1d5f30dec",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "AdditionalResults",
+          "page": 7,
+          "order": 21,
+          "chunk_type": "paragraph",
+          "text": "Model NQ TQA WQ CT Jeopardy-QGen MSMarco FVR-3 FVR-2 ExactMatch B-1 QB-1 R-L B-1 LabelAccuracy RAG-Token-BM25 29.7 41.5 32.1 33.1 17.5 22.3 55.5 48.4"
+        },
+        {
+          "chunk_id": "6c8582645201",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "91.6",
+          "page": 7,
+          "order": 22,
+          "chunk_type": "paragraph",
+          "text": "RAG-Sequence-BM25 31.8 44.1 36.6 33.8 11.1 19.5 56.5 46.9 RAG-Token-Frozen 37.8 50.1 37.1 51.1 16.7 21.7 55.9 49.4"
+        },
+        {
+          "chunk_id": "42314c7bbb66",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "89.4",
+          "page": 7,
+          "order": 23,
+          "chunk_type": "paragraph",
+          "text": "RAG-Sequence-Frozen 41.2 52.1 41.8 52.6 11.8 19.6 56.7 47.3 RAG-Token 43.5 54.8 46.5 51.9 17.9 22.6 56.2 49.4"
+        },
+        {
+          "chunk_id": "60afcdac7f61",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "90.6",
+          "page": 7,
+          "order": 24,
+          "chunk_type": "paragraph",
+          "text": "RAG-Sequence 44.0 55.8 44.9 53.4 15.3 21.5 57.2 47.5"
+        },
+        {
+          "chunk_id": "ddae3067f869",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "90.6",
+          "page": 7,
+          "order": 25,
+          "chunk_type": "paragraph",
+          "text": "betweenthesedatesanduseatemplate“Whois{position}?” (e.g. “WhoisthePresidentofPeru?”) toqueryourNQRAGmodelwitheachindex. RAGanswers70%correctlyusingthe2016indexfor 2016worldleadersand68%usingthe2018indexfor2018worldleaders. Accuracywithmismatched indicesislow(12%withthe2018indexand2016leaders,4%withthe2016indexand2018leaders). ThisshowswecanupdateRAG’sworldknowledgebysimplyreplacingitsnon-parametricmemory."
+        },
+        {
+          "chunk_id": "1fbdc7a385f5",
+          "paper_id": "43dc2a1eb641",
+          "section": "Experiments",
+          "subsection": "90.6",
+          "page": 7,
+          "order": 26,
+          "chunk_type": "paragraph",
+          "text": "Effect of Retrieving more documents Models are trained with either 5 or 10 retrieved latent documents,andwedonotobservesignificantdifferencesinperformancebetweenthem. Wehavethe flexibilitytoadjustthenumberofretrieveddocumentsattesttime,whichcanaffectperformanceand runtime. Figure3(left)showsthatretrievingmoredocumentsattesttimemonotonicallyimproves Open-domainQAresultsforRAG-Sequence,butperformancepeaksforRAG-Tokenat10retrieved documents. Figure 3 (right) shows that retrieving more documents leads to higher Rouge-L for RAG-TokenattheexpenseofBleu-1,buttheeffectislesspronouncedforRAG-Sequence."
+        }
+      ]
+    },
+    {
+      "name": "K 80 E",
+      "raw_heading": "44 K 80 e",
+      "start_page": 7,
+      "end_page": 7,
+      "chunks": [
+        {
+          "chunk_id": "368375a0cf6b",
+          "paper_id": "43dc2a1eb641",
+          "section": "K 80 E",
+          "subsection": null,
+          "page": 7,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "r o 56 @ c h 43 s c ll 70 t a a L RAG-TokR-L M c - 54"
+        }
+      ]
+    },
+    {
+      "name": "E E",
+      "raw_heading": "42 e e",
+      "start_page": 7,
+      "end_page": 7,
+      "chunks": [
+        {
+          "chunk_id": "b5c66ed77236",
+          "paper_id": "43dc2a1eb641",
+          "section": "E E",
+          "subsection": null,
+          "page": 7,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "R g RAG-TokB-1 t c r 60 u a e o 52 RAG-SeqR-L x 41 w RAG-Tok R E s / RAG-SeqB-1 Q n 50 RAG-Seq 1 N 40 A - 50 RAG-Tok Q FixedDPR u e RAG-Seq N 40 BM25 l B 48 39 10 20 30 40 50 10 20 30 40 50 10 20 30 40 50 KRetrievedDocs KRetrievedDocs KRetrievedDocs Figure3: Left: NQperformanceasmoredocumentsareretrieved. Center: Retrievalrecallperfor- manceinNQ.Right: MS-MARCOBleu-1andRouge-Lasmoredocumentsareretrieved."
+        }
+      ]
+    },
+    {
+      "name": "Relatedwork",
+      "raw_heading": "5 RelatedWork",
+      "start_page": 7,
+      "end_page": 8,
+      "chunks": [
+        {
+          "chunk_id": "4fc21b504a37",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 7,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Single-TaskRetrieval Priorworkhasshownthatretrievalimprovesperformanceacrossavarietyof NLPtaskswhenconsideredinisolation. Suchtasksincludeopen-domainquestionanswering[5,29], fact checking [56], fact completion [48], long-form question answering [12], Wikipedia article generation [36], dialogue [41, 65, 9, 13], translation [17], and language modeling [19, 27]. Our workunifiesprevioussuccessesinincorporatingretrievalintoindividualtasks,showingthatasingle retrieval-basedarchitectureiscapableofachievingstrongperformanceacrossseveraltasks."
+        },
+        {
+          "chunk_id": "06a7c138b0d2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 7,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "8"
+        },
+        {
+          "chunk_id": "4e6a7a299255",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 8,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "General-PurposeArchitecturesforNLP Priorworkongeneral-purposearchitecturesforNLP taskshasshowngreatsuccesswithouttheuseofretrieval. Asingle, pre-trainedlanguagemodel hasbeenshowntoachievestrongperformanceonvariousclassificationtasksintheGLUEbench- marks[60,61]afterfine-tuning[49,8].GPT-2[50]latershowedthatasingle,left-to-right,pre-trained languagemodelcouldachievestrongperformanceacrossbothdiscriminativeandgenerativetasks. Forfurtherimprovement,BART[32]andT5[51,52]proposeasingle,pre-trainedencoder-decoder model that leverages bi-directional attention to achieve stronger performance on discriminative andgenerativetasks. Ourworkaimstoexpandthespaceofpossibletaskswithasingle, unified architecture,bylearningaretrievalmoduletoaugmentpre-trained,generativelanguagemodels."
+        },
+        {
+          "chunk_id": "f64e629e1889",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 8,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Learned Retrieval There is significant work on learning to retrieve documents in information retrieval, more recently with pre-trained, neural language models [44, 26] similar to ours. Some workoptimizestheretrievalmoduletoaidinaspecific,downstreamtasksuchasquestionanswering, usingsearch[46],reinforcementlearning[6,63,62],oralatentvariableapproach[31,20]asinour work. Thesesuccessesleveragedifferentretrieval-basedarchitecturesandoptimizationtechniquesto achievestrongperformanceonasingletask,whileweshowthatasingleretrieval-basedarchitecture canbefine-tunedforstrongperformanceonavarietyoftasks."
+        },
+        {
+          "chunk_id": "365e1cb2c279",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 8,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "Memory-basedArchitectures Ourdocumentindexcanbeseenasalargeexternalmemoryfor neuralnetworkstoattendto,analogoustomemorynetworks[64,55]. Concurrentwork[14]learns toretrieveatrainedembeddingforeachentityintheinput,ratherthantoretrieverawtextasinour work. Otherworkimprovestheabilityofdialogmodelstogeneratefactualtextbyattendingover factembeddings[15,13]. Akeyfeatureofourmemoryisthatitiscomprisedofrawtextrather distributedrepresentations,whichmakesthememoryboth(i)human-readable,lendingaformof interpretabilitytoourmodel,and(ii)human-writable,enablingustodynamicallyupdatethemodel’s memorybyeditingthedocumentindex. Thisapproachhasalsobeenusedinknowledge-intensive dialog,wheregeneratorshavebeenconditionedonretrievedtextdirectly,albeitobtainedviaTF-IDF ratherthanend-to-endlearntretrieval[9]."
+        },
+        {
+          "chunk_id": "ef19464c498a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 8,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "Retrieve-and-Editapproaches Ourmethodsharessomesimilaritieswithretrieve-and-editstyle approaches,whereasimilartraininginput-outputpairisretrievedforagiveninput,andthenedited toprovideafinaloutput. Theseapproacheshaveprovedsuccessfulinanumberofdomainsincluding MachineTranslation [18,22]andSemanticParsing[21].Ourapproachdoeshaveseveraldifferences, includinglessofemphasisonlightlyeditingaretrieveditem,butonaggregatingcontentfromseveral piecesofretrievedcontent,aswellaslearninglatentretrieval,andretrievingevidencedocuments ratherthanrelatedtrainingpairs. Thissaid,RAGtechniquesmayworkwellinthesesettings,and couldrepresentpromisingfuturework."
+        }
+      ]
+    },
+    {
+      "name": "Discussion",
+      "raw_heading": "6 Discussion",
+      "start_page": 8,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "e39caeb95f97",
+          "paper_id": "43dc2a1eb641",
+          "section": "Discussion",
+          "subsection": null,
+          "page": 8,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Inthiswork,wepresentedhybridgenerationmodelswithaccesstoparametricandnon-parametric memory. WeshowedthatourRAGmodelsobtainstateoftheartresultsonopen-domainQA.We foundthatpeoplepreferRAG’sgenerationoverpurelyparametricBART,findingRAGmorefactual andspecific. Weconductedanthoroughinvestigationofthelearnedretrievalcomponent,validating itseffectiveness,andweillustratedhowtheretrievalindexcanbehot-swappedtoupdatethemodel withoutrequiringanyretraining.Infuturework,itmaybefruitfultoinvestigateifthetwocomponents canbejointlypre-trainedfromscratch,eitherwithadenoisingobjectivesimilartoBARTorsome anotherobjective. Ourworkopensupnewresearchdirectionsonhowparametricandnon-parametric memoriesinteractandhowtomosteffectivelycombinethem,showingpromiseinbeingappliedtoa widevarietyofNLPtasks."
+        },
+        {
+          "chunk_id": "c883e80f3d1d",
+          "paper_id": "43dc2a1eb641",
+          "section": "Discussion",
+          "subsection": null,
+          "page": 8,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "9"
+        }
+      ]
+    },
+    {
+      "name": "Broaderimpact",
+      "raw_heading": "BroaderImpact",
+      "start_page": 9,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "62b7b4abc86a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Broaderimpact",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "This work offers several positive societal benefits over previous work: the fact that it is more strongly grounded in real factual knowledge (in this case Wikipedia) makes it “hallucinate” less withgenerationsthataremorefactual,andoffersmorecontrolandinterpretability. RAGcouldbe employedinawidevarietyofscenarioswithdirectbenefittosociety,forexamplebyendowingit withamedicalindexandaskingitopen-domainquestionsonthattopic,orbyhelpingpeoplebemore effectiveattheirjobs. Withtheseadvantagesalsocomepotentialdownsides:Wikipedia,oranypotentialexternalknowledge source,willprobablyneverbeentirelyfactualandcompletelydevoidofbias. SinceRAGcanbe employedasalanguagemodel,similarconcernsasforGPT-2[50]arevalidhere,althougharguably toalesserextent,includingthatitmightbeusedtogenerateabuse,fakedormisleadingcontentin thenewsoronsocialmedia;toimpersonateothers;ortoautomatetheproductionofspam/phishing content [54]. Advanced language models may also lead to the automation of various jobs in the comingdecades[16]. Inordertomitigatetheserisks,AIsystemscouldbeemployedtofightagainst misleadingcontentandautomatedspam/phishing."
+        }
+      ]
+    },
+    {
+      "name": "Acknowledgements",
+      "raw_heading": "Acknowledgments",
+      "start_page": 9,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "a4d1c70307d9",
+          "paper_id": "43dc2a1eb641",
+          "section": "Acknowledgements",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Theauthorswouldliketothankthereviewersfortheirthoughtfulandconstructivefeedbackonthis paper,aswellasHuggingFacefortheirhelpinopen-sourcingcodetorunRAGmodels. Theauthors wouldalsoliketothankKyunghyunChoandSewonMinforproductivediscussionsandadvice. EP thankssupportsfromtheNSFGraduateResearchFellowship. PLissupportedbytheFAIRPhD program."
+        }
+      ]
+    },
+    {
+      "name": "References",
+      "raw_heading": "References",
+      "start_page": 9,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "9817b135d52d",
+          "paper_id": "43dc2a1eb641",
+          "section": "References",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "[1] PayalBajaj,DanielCampos,NickCraswell,LiDeng,JianfengGao,XiaodongLiu,Rangan Majumder,AndrewMcNamara,BhaskarMitra,TriNguyen,MirRosenberg,XiaSong,Alina Stoica, Saurabh Tiwary, and Tong Wang. MS MARCO: A Human Generated MAchine Reading COmprehension Dataset. arXiv:1611.09268 [cs] , November 2016. URL http: //arxiv.org/abs/1611.09268 . arXiv: 1611.09268."
+        },
+        {
+          "chunk_id": "4b1e4433bba1",
+          "paper_id": "43dc2a1eb641",
+          "section": "References",
+          "subsection": null,
+          "page": 9,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[2] PetrBaudišandJanŠedivy`. Modelingofthequestionansweringtaskintheyodaqasystem. In InternationalConferenceoftheCross-LanguageEvaluationForumforEuropeanLanguages , pages222–228.Springer,2015. URL https://link.springer.com/chapter/10.1007% 2F978-3-319-24027-5_20 ."
+        },
+        {
+          "chunk_id": "da1fd4e97dc5",
+          "paper_id": "43dc2a1eb641",
+          "section": "References",
+          "subsection": null,
+          "page": 9,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "[3] JonathanBerant,AndrewChou,RoyFrostig,andPercyLiang. SemanticParsingonFreebase fromQuestion-AnswerPairs. In Proceedingsofthe2013ConferenceonEmpiricalMethods inNaturalLanguageProcessing ,pages1533–1544,Seattle,Washington,USA,October2013. Association for Computational Linguistics. URL http://www.aclweb.org/anthology/ D13-1160 ."
+        },
+        {
+          "chunk_id": "fd485c516edf",
+          "paper_id": "43dc2a1eb641",
+          "section": "References",
+          "subsection": null,
+          "page": 9,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[4] BinBi,ChenliangLi,ChenWu,MingYan,andWeiWang. Palm: Pre-traininganautoencod- ing&autoregressivelanguagemodelforcontext-conditionedgeneration. ArXiv ,abs/2004.07159,"
+        }
+      ]
+    },
+    {
+      "name": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+      "raw_heading": "2020. URL https://arxiv.org/abs/2004.07159 .",
+      "start_page": 9,
+      "end_page": 10,
+      "chunks": [
+        {
+          "chunk_id": "690a1a3b1bab",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "[5] DanqiChen,AdamFisch,JasonWeston,andAntoineBordes. ReadingWikipediatoAnswer Open-DomainQuestions. In Proceedingsofthe55thAnnualMeetingoftheAssociationfor ComputationalLinguistics(Volume1: LongPapers) ,pages1870–1879,Vancouver,Canada, July 2017. Association for Computational Linguistics. doi: 10.18653/v1/P17-1171. URL https://www.aclweb.org/anthology/P17-1171 ."
+        },
+        {
+          "chunk_id": "01f268da341a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 9,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[6] Eunsol Choi, Daniel Hewlett, Jakob Uszkoreit, Illia Polosukhin, Alexandre Lacoste, and JonathanBerant. Coarse-to-finequestionansweringforlongdocuments. In Proceedingsofthe 55thAnnualMeetingoftheAssociationforComputationalLinguistics(Volume1:LongPapers) , pages209–220,Vancouver,Canada,July2017.AssociationforComputationalLinguistics. doi: 10.18653/v1/P17-1020. URL https://www.aclweb.org/anthology/P17-1020 ."
+        },
+        {
+          "chunk_id": "fea0a123b203",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 9,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "10"
+        },
+        {
+          "chunk_id": "6dc13a04bb1d",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[7] ChristopherClarkandMattGardner. SimpleandEffectiveMulti-ParagraphReadingCompre- hension. arXiv:1710.10723[cs] ,October2017. URL http://arxiv.org/abs/1710.10723 . arXiv: 1710.10723."
+        },
+        {
+          "chunk_id": "c3a3d391234a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "[8] JacobDevlin,Ming-WeiChang,KentonLee,andKristinaToutanova. BERT:Pre-trainingof DeepBidirectionalTransformersforLanguageUnderstanding. In Proceedingsofthe2019Con- ferenceoftheNorthAmericanChapteroftheAssociationforComputationalLinguistics:Human LanguageTechnologies,Volume1(LongandShortPapers) ,pages4171–4186,Minneapolis, Minnesota,June2019.AssociationforComputationalLinguistics. doi: 10.18653/v1/N19-1423. URL https://www.aclweb.org/anthology/N19-1423 ."
+        },
+        {
+          "chunk_id": "71042af62f27",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "[9] EmilyDinan,StephenRoller,KurtShuster,AngelaFan,MichaelAuli,andJasonWeston. Wiz- ardofwikipedia: Knowledge-poweredconversationalagents. In InternationalConferenceon LearningRepresentations ,2019. URL https://openreview.net/forum?id=r1l73iRqKm ."
+        },
+        {
+          "chunk_id": "8f96ce31115a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "[10] MatthewDunn,LeventSagun,MikeHiggins,V.UgurGuney,VolkanCirik,andKyunghyun Cho. SearchQA: A New Q&A Dataset Augmented with Context from a Search Engine. arXiv:1704.05179 [cs] , April 2017. URL http://arxiv.org/abs/1704.05179 . arXiv: 1704.05179."
+        },
+        {
+          "chunk_id": "77333f25e700",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "[11] AngelaFan,MikeLewis,andYannDauphin. Hierarchicalneuralstorygeneration. In Proceed- ingsofthe56thAnnualMeetingoftheAssociationforComputationalLinguistics(Volume1: LongPapers) ,pages889–898,Melbourne,Australia,July2018.AssociationforComputational Linguistics. doi: 10.18653/v1/P18-1082. URL https://www.aclweb.org/anthology/ P18-1082 ."
+        },
+        {
+          "chunk_id": "37c58d73d6d4",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "[12] AngelaFan,YacineJernite,EthanPerez,DavidGrangier,JasonWeston,andMichaelAuli.ELI5: Longformquestionanswering. In Proceedingsofthe57thAnnualMeetingoftheAssociation forComputationalLinguistics ,pages3558–3567,Florence,Italy,July2019.Associationfor ComputationalLinguistics. doi: 10.18653/v1/P19-1346. URL https://www.aclweb.org/ anthology/P19-1346 ."
+        },
+        {
+          "chunk_id": "b9f42714aa73",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "[13] Angela Fan, Claire Gardent, Chloe Braud, and Antoine Bordes. Augmenting transformers withKNN-basedcompositememory, 2020. URL https://openreview.net/forum?id= H1gx1CNKPH ."
+        },
+        {
+          "chunk_id": "d14b5c246e4c",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07159 .",
+          "subsection": null,
+          "page": 10,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "[14] ThibaultFévry,LivioBaldiniSoares,NicholasFitzGerald,EunsolChoi,andTomKwiatkowski. Entitiesasexperts: Sparsememoryaccesswithentitysupervision. ArXiv , abs/2004.07202,"
+        }
+      ]
+    },
+    {
+      "name": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+      "raw_heading": "2020. URL https://arxiv.org/abs/2004.07202 .",
+      "start_page": 10,
+      "end_page": 10,
+      "chunks": [
+        {
+          "chunk_id": "1643c33235ce",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+          "subsection": null,
+          "page": 10,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "[15] Marjan Ghazvininejad, Chris Brockett, Ming-Wei Chang, Bill Dolan, Jianfeng Gao, Wen tau Yih, and Michel Galley. A knowledge-grounded neural conversation model. In AAAI ConferenceonArtificialIntelligence ,2018.URL https://www.aaai.org/ocs/index.php/ AAAI/AAAI18/paper/view/16710 ."
+        },
+        {
+          "chunk_id": "855abb329c15",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+          "subsection": null,
+          "page": 10,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[16] KatjaGrace,JohnSalvatier,AllanDafoe,BaobaoZhang,andOwainEvans. WhenwillAI exceedhumanperformance? evidencefromAIexperts. CoRR ,abs/1705.08807,2017. URL http://arxiv.org/abs/1705.08807 ."
+        },
+        {
+          "chunk_id": "cd44f4554109",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+          "subsection": null,
+          "page": 10,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "[17] Jiatao Gu, Yong Wang, Kyunghyun Cho, and Victor O.K. Li. Search engine guided neural machine translation. In AAAI Conference on Artificial Intelligence , 2018. URL https: //www.aaai.org/ocs/index.php/AAAI/AAAI18/paper/view/17282 ."
+        },
+        {
+          "chunk_id": "c3fd29e59887",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+          "subsection": null,
+          "page": 10,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[18] Jiatao Gu, Yong Wang, Kyunghyun Cho, and Victor O.K. Li. Search engine guided neural machinetranslation. In 32ndAAAIConferenceonArtificialIntelligence, AAAI 2018 , 32nd AAAIConferenceonArtificialIntelligence,AAAI2018,pages5133–5140.AAAIpress,2018. 32ndAAAIConferenceonArtificialIntelligence,AAAI2018;Conferencedate: 02-02-2018 Through07-02-2018."
+        },
+        {
+          "chunk_id": "addd147f808a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.07202 .",
+          "subsection": null,
+          "page": 10,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "[19] KelvinGuu,TatsunoriB.Hashimoto,YonatanOren,andPercyLiang. Generatingsentencesby editingprototypes. TransactionsoftheAssociationforComputationalLinguistics ,6:437–450,"
+        }
+      ]
+    },
+    {
+      "name": "Doi: 10.1162/Tacl_A_00030. Url Https://Www.Aclweb.Org/Anthology/Q18-1031 .",
+      "raw_heading": "2018. doi: 10.1162/tacl_a_00030. URL https://www.aclweb.org/anthology/Q18-1031 .",
+      "start_page": 10,
+      "end_page": 11,
+      "chunks": [
+        {
+          "chunk_id": "f7c1330e38a8",
+          "paper_id": "43dc2a1eb641",
+          "section": "Doi: 10.1162/Tacl_A_00030. Url Https://Www.Aclweb.Org/Anthology/Q18-1031 .",
+          "subsection": null,
+          "page": 10,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "11"
+        },
+        {
+          "chunk_id": "7d732eba6315",
+          "paper_id": "43dc2a1eb641",
+          "section": "Doi: 10.1162/Tacl_A_00030. Url Https://Www.Aclweb.Org/Anthology/Q18-1031 .",
+          "subsection": null,
+          "page": 11,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[20] Kelvin Guu, Kenton Lee, Zora Tung, Panupong Pasupat, and Ming-Wei Chang. REALM: Retrieval-augmentedlanguagemodelpre-training. ArXiv ,abs/2002.08909,2020. URL https: //arxiv.org/abs/2002.08909 ."
+        },
+        {
+          "chunk_id": "5594a8947e51",
+          "paper_id": "43dc2a1eb641",
+          "section": "Doi: 10.1162/Tacl_A_00030. Url Https://Www.Aclweb.Org/Anthology/Q18-1031 .",
+          "subsection": null,
+          "page": 11,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "[21] Tatsunori B Hashimoto, Kelvin Guu, Yonatan Oren, and Percy S Liang. A retrieve-and-edit framework for predicting structured outputs. In S. Bengio, H. Wallach, H. Larochelle, K. Grauman, N. Cesa-Bianchi, and R. Garnett, ed- itors, Advances in Neural Information Processing Systems 31 , pages 10052–"
+        }
+      ]
+    },
+    {
+      "name": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+      "raw_heading": "10062. Curran Associates, Inc., 2018. URL http://papers.nips.cc/paper/",
+      "start_page": 11,
+      "end_page": 13,
+      "chunks": [
+        {
+          "chunk_id": "1b745c3e093f",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "8209-a-retrieve-and-edit-framework-for-predicting-structured-outputs. pdf ."
+        },
+        {
+          "chunk_id": "c99544baeb35",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[22] NabilHossain,MarjanGhazvininejad,andLukeZettlemoyer. Simpleandeffectiveretrieve- edit-reranktextgeneration. In Proceedingsofthe58thAnnualMeetingoftheAssociationfor ComputationalLinguistics ,pages2532–2538,Online,July2020.AssociationforComputa- tionalLinguistics. doi: 10.18653/v1/2020.acl-main.228. URL https://www.aclweb.org/ anthology/2020.acl-main.228 ."
+        },
+        {
+          "chunk_id": "0e12454ddc0f",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "[23] JeffJohnson,MatthijsDouze,andHervéJégou. Billion-scalesimilaritysearchwithgpus. arXiv preprintarXiv:1702.08734 ,2017. URL https://arxiv.org/abs/1702.08734 ."
+        },
+        {
+          "chunk_id": "ba0b81f0b493",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[24] MandarJoshi,EunsolChoi,DanielWeld,andLukeZettlemoyer. TriviaQA:ALargeScale DistantlySupervisedChallengeDatasetforReadingComprehension. In Proceedingsofthe 55thAnnualMeetingoftheAssociationforComputationalLinguistics(Volume1:LongPapers) , pages1601–1611,Vancouver,Canada,July2017.AssociationforComputationalLinguistics. doi: 10.18653/v1/P17-1147. URL https://www.aclweb.org/anthology/P17-1147 ."
+        },
+        {
+          "chunk_id": "b231594218aa",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "[25] Armand Joulin and Tomas Mikolov. Inferring algorithmic patterns with stack- augmented recurrent nets. In Proceedings of the 28th International Conference on Neural Information Processing Systems - Volume 1 , NIPS’15, page 190–198, Cam- bridge, MA, USA, 2015. MIT Press. URL https://papers.nips.cc/paper/ 5857-inferring-algorithmic-patterns-with-stack-augmented-recurrent-nets ."
+        },
+        {
+          "chunk_id": "f78b2cb22bae",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "[26] VladimirKarpukhin,BarlasOguz,SewonMin,LedellWu,SergeyEdunov,DanqiChen,and Wen-tauYih. Densepassageretrievalforopen-domainquestionanswering. arXivpreprint arXiv:2004.04906 ,2020. URL https://arxiv.org/abs/2004.04906 ."
+        },
+        {
+          "chunk_id": "acf284298525",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "[27] UrvashiKhandelwal,OmerLevy,DanJurafsky,LukeZettlemoyer,andMikeLewis.Generaliza- tionthroughmemorization: Nearestneighborlanguagemodels. In InternationalConferenceon LearningRepresentations ,2020. URL https://openreview.net/forum?id=HklBjCEKvH ."
+        },
+        {
+          "chunk_id": "2a0987bd9063",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "[28] DiederikP.KingmaandJimmyBa. Adam: Amethodforstochasticoptimization. InYoshua BengioandYannLeCun,editors, 3rdInternationalConferenceonLearningRepresentations, ICLR2015,SanDiego,CA,USA,May7-9,2015,ConferenceTrackProceedings ,2015. URL http://arxiv.org/abs/1412.6980 ."
+        },
+        {
+          "chunk_id": "1988d2317473",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "[29] Tom Kwiatkowski, Jennimaria Palomaki, Olivia Redfield, Michael Collins, Ankur Parikh, Chris Alberti, Danielle Epstein, Illia Polosukhin, Matthew Kelcey, Jacob Devlin, Ken- ton Lee, Kristina N. Toutanova, Llion Jones, Ming-Wei Chang, Andrew Dai, Jakob Uszkoreit, Quoc Le, and Slav Petrov. Natural Questions: a Benchmark for Ques- tion Answering Research. Transactions of the Association of Computational Lin- guistics , 2019. URL https://tomkwiat.users.x20web.corp.google.com/papers/ natural-questions/main-1455-kwiatkowski.pdf ."
+        },
+        {
+          "chunk_id": "a57b661f48c4",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "[30] GuillaumeLample,AlexandreSablayrolles,Marc’AurelioRanzato,LudovicDenoyer,and Herve Jegou. Large memory layers with product keys. In H. Wallach, H. Larochelle, A. Beygelzimer, F. d’ Alché-Buc, E. Fox, and R. Garnett, editors, Advances in Neural In- formationProcessingSystems32 ,pages8548–8559.CurranAssociates,Inc.,2019. URL http: //papers.nips.cc/paper/9061-large-memory-layers-with-product-keys.pdf ."
+        },
+        {
+          "chunk_id": "ae351e001887",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "[31] KentonLee,Ming-WeiChang,andKristinaToutanova. Latentretrievalforweaklysupervised opendomainquestionanswering. In Proceedingsofthe57thAnnualMeetingoftheAssociation"
+        },
+        {
+          "chunk_id": "0afe8d0bdcc1",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 11,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "12"
+        },
+        {
+          "chunk_id": "570b9933dcc6",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "forComputationalLinguistics ,pages6086–6096,Florence,Italy,July2019.Associationfor ComputationalLinguistics. doi: 10.18653/v1/P19-1612. URL https://www.aclweb.org/ anthology/P19-1612 ."
+        },
+        {
+          "chunk_id": "6ad6f793b0fe",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 13,
+          "chunk_type": "paragraph",
+          "text": "[32] Mike Lewis, Yinhan Liu, Naman Goyal, Marjan Ghazvininejad, Abdelrahman Mohamed, OmerLevy,VeselinStoyanov,andLukeZettlemoyer. BART:Denoisingsequence-to-sequence pre-trainingfornaturallanguagegeneration,translation,andcomprehension. arXivpreprint arXiv:1910.13461 ,2019. URL https://arxiv.org/abs/1910.13461 ."
+        },
+        {
+          "chunk_id": "5926fff0ad65",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 14,
+          "chunk_type": "paragraph",
+          "text": "[33] JiweiLi,MichelGalley,ChrisBrockett,JianfengGao,andBillDolan. Adiversity-promoting objectivefunctionforneuralconversationmodels. In Proceedingsofthe2016Conferenceofthe NorthAmericanChapteroftheAssociationforComputationalLinguistics: HumanLanguage Technologies ,pages110–119,SanDiego,California,June2016.AssociationforComputational Linguistics. doi: 10.18653/v1/N16-1014. URL https://www.aclweb.org/anthology/ N16-1014 ."
+        },
+        {
+          "chunk_id": "b41cab220d57",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 15,
+          "chunk_type": "paragraph",
+          "text": "[34] MargaretLi, JasonWeston, andStephenRoller. Acute-eval: Improveddialogueevaluation with optimizedquestions and multi-turn comparisons. ArXiv , abs/1909.03087, 2019. URL https://arxiv.org/abs/1909.03087 ."
+        },
+        {
+          "chunk_id": "0eb6aa120067",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 16,
+          "chunk_type": "paragraph",
+          "text": "[35] HairongLiu,MingboMa,LiangHuang,HaoXiong,andZhongjunHe. Robustneuralmachine translation with joint textual and phonetic embedding. In Proceedings of the 57th Annual MeetingoftheAssociationforComputationalLinguistics ,pages3044–3049,Florence,Italy, July 2019. Association for Computational Linguistics. doi: 10.18653/v1/P19-1291. URL https://www.aclweb.org/anthology/P19-1291 ."
+        },
+        {
+          "chunk_id": "19f4d9ef55f3",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 17,
+          "chunk_type": "paragraph",
+          "text": "[36] PeterJ.Liu*,MohammadSaleh*,EtiennePot,BenGoodrich,RyanSepassi,LukaszKaiser, andNoamShazeer. Generatingwikipediabysummarizinglongsequences. In International ConferenceonLearningRepresentations ,2018. URL https://openreview.net/forum? id=Hyg0vbWC- ."
+        },
+        {
+          "chunk_id": "cb34e2276095",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 18,
+          "chunk_type": "paragraph",
+          "text": "[37] YuryA.MalkovandD.A.Yashunin. Efficientandrobustapproximatenearestneighborsearch usinghierarchicalnavigablesmallworldgraphs. IEEETransactionsonPatternAnalysisand MachineIntelligence ,42:824–836,2016. URL https://arxiv.org/abs/1603.09320 ."
+        },
+        {
+          "chunk_id": "77c3f85e7cec",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 19,
+          "chunk_type": "paragraph",
+          "text": "[38] GaryMarcus. Thenextdecadeinai: fourstepstowardsrobustartificialintelligence. arXiv preprintarXiv:2002.06177 ,2020. URL https://arxiv.org/abs/2002.06177 ."
+        },
+        {
+          "chunk_id": "5ba1640fd4de",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 20,
+          "chunk_type": "paragraph",
+          "text": "[39] Luca Massarelli, Fabio Petroni, Aleksandra Piktus, Myle Ott, Tim Rocktäschel, Vassilis Plachouras, Fabrizio Silvestri, and Sebastian Riedel. How decoding strategies affect the verifiability of generated text. arXiv preprint arXiv:1911.03587 , 2019. URL https: //arxiv.org/abs/1911.03587 ."
+        },
+        {
+          "chunk_id": "5c30bb091b78",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 21,
+          "chunk_type": "paragraph",
+          "text": "[40] PauliusMicikevicius,SharanNarang,JonahAlben,GregoryDiamos,ErichElsen,DavidGarcia, BorisGinsburg,MichaelHouston,OleksiiKuchaiev,GaneshVenkatesh,andHaoWu. Mixed precisiontraining. In ICLR ,2018. URL https://openreview.net/forum?id=r1gs9JgRZ ."
+        },
+        {
+          "chunk_id": "76ae7f1d5d61",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 22,
+          "chunk_type": "paragraph",
+          "text": "[41] NikitaMoghe,SiddharthaArora,SumanBanerjee,andMiteshM.Khapra. Towardsexploit- ing background knowledge for building conversation systems. In Proceedings of the 2018 ConferenceonEmpiricalMethodsinNaturalLanguageProcessing ,pages2322–2332,Brus- sels, Belgium, October-November 2018. Association for Computational Linguistics. doi: 10.18653/v1/D18-1255. URL https://www.aclweb.org/anthology/D18-1255 ."
+        },
+        {
+          "chunk_id": "831c693f3c5e",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 23,
+          "chunk_type": "paragraph",
+          "text": "[42] PrekshaNemaandMiteshM.Khapra.Towardsabettermetricforevaluatingquestiongeneration systems. In Proceedingsofthe2018ConferenceonEmpiricalMethodsinNaturalLanguage Processing ,pages3950–3959,Brussels,Belgium,October-November2018.Associationfor ComputationalLinguistics. doi: 10.18653/v1/D18-1429. URL https://www.aclweb.org/ anthology/D18-1429 ."
+        },
+        {
+          "chunk_id": "875b7bf85a6d",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 24,
+          "chunk_type": "paragraph",
+          "text": "[43] Tri Nguyen, Mir Rosenberg, Xia Song, Jianfeng Gao, Saurabh Tiwary, Rangan Majumder, andLiDeng. MSMARCO:Ahumangeneratedmachinereadingcomprehensiondataset. In Tarek Richard Besold, Antoine Bordes, Artur S. d’Avila Garcez, and Greg Wayne, editors, Proceedings of the Workshop on Cognitive Computation: Integrating neural and symbolic"
+        },
+        {
+          "chunk_id": "a4e234c0c79e",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 12,
+          "order": 25,
+          "chunk_type": "paragraph",
+          "text": "13"
+        },
+        {
+          "chunk_id": "4dd8855148dc",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 26,
+          "chunk_type": "paragraph",
+          "text": "approaches2016co-locatedwiththe30thAnnualConferenceonNeuralInformationProcessing Systems(NIPS2016),Barcelona,Spain,December9,2016 ,volume1773of CEURWorkshop Proceedings . CEUR-WS.org, 2016. URL http://ceur-ws.org/Vol-1773/CoCoNIPS_ 2016_paper9.pdf ."
+        },
+        {
+          "chunk_id": "7d59c1637b3a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 27,
+          "chunk_type": "paragraph",
+          "text": "[44] Rodrigo Nogueira and Kyunghyun Cho. Passage re-ranking with BERT. arXiv preprint arXiv:1901.04085 ,2019. URL https://arxiv.org/abs/1901.04085 ."
+        },
+        {
+          "chunk_id": "b138883251e2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 28,
+          "chunk_type": "paragraph",
+          "text": "[45] MyleOtt,SergeyEdunov,AlexeiBaevski,AngelaFan,SamGross,NathanNg,DavidGrangier, andMichaelAuli. fairseq: Afast,extensibletoolkitforsequencemodeling. In Proceedings ofthe2019ConferenceoftheNorthAmericanChapteroftheAssociationforComputational Linguistics(Demonstrations) ,pages48–53,Minneapolis,Minnesota,June2019.Association for Computational Linguistics. doi: 10.18653/v1/N19-4009. URL https://www.aclweb. org/anthology/N19-4009 ."
+        },
+        {
+          "chunk_id": "540002d6901b",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 29,
+          "chunk_type": "paragraph",
+          "text": "[46] EthanPerez,SiddharthKaramcheti,RobFergus,JasonWeston,DouweKiela,andKyunghyun Cho. Findinggeneralizableevidencebylearningtoconvinceq&amodels. In Proceedings ofthe2019ConferenceonEmpiricalMethodsinNaturalLanguageProcessingandthe9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP) , pages 2402–2411,HongKong,China,November2019.AssociationforComputationalLinguistics. doi: 10.18653/v1/D19-1244. URL https://www.aclweb.org/anthology/D19-1244 ."
+        },
+        {
+          "chunk_id": "0b33e1e79f43",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 30,
+          "chunk_type": "paragraph",
+          "text": "[47] FabioPetroni,TimRocktäschel,SebastianRiedel,PatrickLewis,AntonBakhtin,YuxiangWu, andAlexanderMiller. Languagemodelsasknowledgebases? In Proceedingsofthe2019 ConferenceonEmpiricalMethodsinNaturalLanguageProcessingandthe9thInternational JointConferenceonNaturalLanguageProcessing(EMNLP-IJCNLP) ,pages2463–2473,Hong Kong,China,November2019.AssociationforComputationalLinguistics. doi: 10.18653/v1/ D19-1250. URL https://www.aclweb.org/anthology/D19-1250 ."
+        },
+        {
+          "chunk_id": "156a9bf0c5f1",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 31,
+          "chunk_type": "paragraph",
+          "text": "[48] FabioPetroni,PatrickLewis,AleksandraPiktus,TimRocktäschel,YuxiangWu,AlexanderH. Miller,andSebastianRiedel. Howcontextaffectslanguagemodels’factualpredictions. In AutomatedKnowledgeBaseConstruction ,2020. URL https://openreview.net/forum? id=025X0zPfn ."
+        },
+        {
+          "chunk_id": "c1d8bb03355c",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 32,
+          "chunk_type": "paragraph",
+          "text": "[49] Alec Radford, Karthik Narasimhan, Tim Salimans, and Ilya Sutskever. Im- proving Language Understanding by Generative Pre-Training, 2018. URL https://s3-us-west-2.amazonaws.com/openai-assets/research-covers/ language-unsupervised/language_understanding_paper.pdf ."
+        },
+        {
+          "chunk_id": "14a170f2a284",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 33,
+          "chunk_type": "paragraph",
+          "text": "[50] Alec Radford, Jeff Wu, Rewon Child, David Luan, Dario Amodei, and Ilya Sutskever. Language models are unsupervised multitask learners, 2019. URL https://d4mucfpksywv.cloudfront.net/better-language-models/language_ models_are_unsupervised_multitask_learners.pdf ."
+        },
+        {
+          "chunk_id": "2bd3a3c3e4e7",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 34,
+          "chunk_type": "paragraph",
+          "text": "[51] ColinRaffel,NoamShazeer,AdamRoberts,KatherineLee,SharanNarang,MichaelMatena, YanqiZhou,WeiLi,andPeterJ.Liu. Exploringthelimitsoftransferlearningwithaunified text-to-texttransformer. arXive-prints ,2019. URL https://arxiv.org/abs/1910.10683 ."
+        },
+        {
+          "chunk_id": "861c1eb4aae2",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": null,
+          "page": 13,
+          "order": 35,
+          "chunk_type": "paragraph",
+          "text": "[52] AdamRoberts, ColinRaffel, andNoamShazeer. Howmuchknowledgecanyoupackinto theparametersofalanguagemodel? arXive-prints ,2020. URL https://arxiv.org/abs/"
+        },
+        {
+          "chunk_id": "96886837e337",
+          "paper_id": "43dc2a1eb641",
+          "section": "Curran Associates, Inc., 2018. Url Http://Papers.Nips.Cc/Paper/",
+          "subsection": ".",
+          "page": 13,
+          "order": 36,
+          "chunk_type": "paragraph",
+          "text": "[53] StephenRobertsonandHugoZaragoza. Theprobabilisticrelevanceframework: Bm25and beyond. Found.TrendsInf.Retr. ,3(4):333–389,April2009. ISSN1554-0669. doi: 10.1561/"
+        }
+      ]
+    },
+    {
+      "name": "Url Https://Doi.Org/10.1561/1500000019 .",
+      "raw_heading": "1500000019. URL https://doi.org/10.1561/1500000019 .",
+      "start_page": 13,
+      "end_page": 14,
+      "chunks": [
+        {
+          "chunk_id": "32476d9f0625",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Doi.Org/10.1561/1500000019 .",
+          "subsection": null,
+          "page": 13,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "[54] IreneSolaiman,MilesBrundage,JackClark,AmandaAskell,ArielHerbert-Voss,JeffWu,Alec Radford,andJian-BingWang. Releasestrategiesandthesocialimpactsoflanguagemodels. ArXiv ,abs/1908.09203,2019."
+        },
+        {
+          "chunk_id": "42e830dafc6a",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Doi.Org/10.1561/1500000019 .",
+          "subsection": null,
+          "page": 13,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[55] SainbayarSukhbaatar,ArthurSzlam,JasonWeston,andRobFergus. End-to-endmemorynet- works.InC.Cortes,N.D.Lawrence,D.D.Lee,M.Sugiyama,andR.Garnett,editors, Advances inNeuralInformationProcessingSystems28 ,pages2440–2448.CurranAssociates,Inc.,2015. URL http://papers.nips.cc/paper/5846-end-to-end-memory-networks.pdf ."
+        },
+        {
+          "chunk_id": "aea2d6d7dde6",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Doi.Org/10.1561/1500000019 .",
+          "subsection": null,
+          "page": 13,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "14"
+        },
+        {
+          "chunk_id": "983cdf5d5514",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Doi.Org/10.1561/1500000019 .",
+          "subsection": null,
+          "page": 14,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[56] JamesThorne,AndreasVlachos,ChristosChristodoulopoulos,andArpitMittal. FEVER:a large-scaledatasetforfactextractionandVERification. In Proceedingsofthe2018Conference of the North American Chapter of the Association for Computational Linguistics: Human LanguageTechnologies, Volume1(LongPapers) , pages809–819, NewOrleans, Louisiana, June 2018. Association for Computational Linguistics. doi: 10.18653/v1/N18-1074. URL https://www.aclweb.org/anthology/N18-1074 ."
+        },
+        {
+          "chunk_id": "2eef2d84d2a9",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Doi.Org/10.1561/1500000019 .",
+          "subsection": null,
+          "page": 14,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "[57] JamesH.ThorneandAndreasVlachos. Avoidingcatastrophicforgettinginmitigatingmodel biasesinsentence-pairclassificationwithelasticweightconsolidation. ArXiv ,abs/2004.14366,"
+        }
+      ]
+    },
+    {
+      "name": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+      "raw_heading": "2020. URL https://arxiv.org/abs/2004.14366 .",
+      "start_page": 14,
+      "end_page": 16,
+      "chunks": [
+        {
+          "chunk_id": "edfedf9ac4bf",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "[58] AshishVaswani,NoamShazeer,NikiParmar,JakobUszkoreit,LlionJones,AidanNGomez, ŁukaszKaiser,andIlliaPolosukhin. Attentionisallyouneed. InI.Guyon,U.V.Luxburg, S.Bengio,H.Wallach,R.Fergus,S.Vishwanathan,andR.Garnett,editors, AdvancesinNeural InformationProcessingSystems30 ,pages5998–6008.CurranAssociates,Inc.,2017. URL http://papers.nips.cc/paper/7181-attention-is-all-you-need.pdf ."
+        },
+        {
+          "chunk_id": "1ef8d6553ec3",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "[59] AshwinVijayakumar,MichaelCogswell,RamprasaathSelvaraju,QingSun,StefanLee,David Crandall,andDhruvBatra. Diversebeamsearchforimproveddescriptionofcomplexscenes. AAAIConferenceonArtificialIntelligence ,2018. URL https://www.aaai.org/ocs/index. php/AAAI/AAAI18/paper/view/17329 ."
+        },
+        {
+          "chunk_id": "b582929127c3",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "[60] AlexWang,AmanpreetSingh,JulianMichael,FelixHill,OmerLevy,andSamuelBowman. GLUE: A multi-task benchmark and analysis platform for natural language understanding. In Proceedings of the 2018 EMNLP Workshop BlackboxNLP: Analyzing and Interpreting NeuralNetworksforNLP ,pages353–355,Brussels,Belgium,November2018.Associationfor ComputationalLinguistics. doi: 10.18653/v1/W18-5446. URL https://www.aclweb.org/ anthology/W18-5446 ."
+        },
+        {
+          "chunk_id": "44a73808b5f1",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "[61] Alex Wang, Yada Pruksachatkun, Nikita Nangia, Amanpreet Singh, Julian Michael, Felix Hill, Omer Levy, and Samuel Bowman. SuperGLUE: A Stickier Benchmark for General- Purpose Language Understanding Systems. In H. Wallach, H. Larochelle, A. Beygelzimer, F.d\\textquotesingleAlché-Buc,E.Fox,andR.Garnett,editors, AdvancesinNeuralInformation Processing Systems 32 , pages 3261–3275. Curran Associates, Inc., 2019. URL https:// arxiv.org/abs/1905.00537 ."
+        },
+        {
+          "chunk_id": "e98bf87cc947",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "[62] ShuohangWang,MoYu,XiaoxiaoGuo,ZhiguoWang,TimKlinger,WeiZhang,ShiyuChang, 3 GerryTesauro,BowenZhou,andJingJiang. R : Reinforcedranker-readerforopen-domain questionanswering. InSheilaA.McIlraithandKilianQ.Weinberger,editors, Proceedingsof theThirty-SecondAAAIConferenceonArtificialIntelligence,(AAAI-18),the30thinnovative ApplicationsofArtificialIntelligence(IAAI-18),andthe8thAAAISymposiumonEducational AdvancesinArtificialIntelligence(EAAI-18), NewOrleans, Louisiana, USA,February2-7, 2018 , pages 5981–5988. AAAI Press, 2018. URL https://www.aaai.org/ocs/index. php/AAAI/AAAI18/paper/view/16712 ."
+        },
+        {
+          "chunk_id": "d05ec2b2e1ea",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "[63] ShuohangWang,MoYu,JingJiang,WeiZhang,XiaoxiaoGuo,ShiyuChang,ZhiguoWang, Tim Klinger, Gerald Tesauro, and Murray Campbell. Evidence aggregation for answer re- rankinginopen-domainquestionanswering. In ICLR ,2018. URL https://openreview. net/forum?id=rJl3yM-Ab ."
+        },
+        {
+          "chunk_id": "0d1f5ae6e777",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "[64] Jason Weston, Sumit Chopra, and Antoine Bordes. Memory networks. In Yoshua Bengio andYannLeCun,editors, 3rdInternationalConferenceonLearningRepresentations,ICLR 2015, San Diego, CA, USA, May 7-9, 2015, Conference Track Proceedings , 2015. URL http://arxiv.org/abs/1410.3916 ."
+        },
+        {
+          "chunk_id": "3a72ab538dd9",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "[65] JasonWeston,EmilyDinan,andAlexanderMiller. Retrieveandrefine: Improvedsequence generationmodelsfordialogue. In Proceedingsofthe2018EMNLPWorkshopSCAI:The2nd InternationalWorkshoponSearch-OrientedConversationalAI ,pages87–92,Brussels,Belgium, October2018.AssociationforComputationalLinguistics. doi: 10.18653/v1/W18-5713. URL https://www.aclweb.org/anthology/W18-5713 ."
+        },
+        {
+          "chunk_id": "9d5256d53b75",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 14,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "15"
+        },
+        {
+          "chunk_id": "a756a126288d",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 15,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "[66] ThomasWolf,LysandreDebut,VictorSanh,JulienChaumond,ClementDelangue,Anthony Moi, PierricCistac, TimRault, RémiLouf, MorganFuntowicz, JoeDavison, SamShleifer, PatrickvonPlaten,ClaraMa,YacineJernite,JulienPlu,CanwenXu,TevenLeScao,Sylvain Gugger,MariamaDrame,QuentinLhoest,andAlexanderM.Rush.Huggingface’stransformers: State-of-the-artnaturallanguageprocessing. ArXiv ,abs/1910.03771,2019."
+        },
+        {
+          "chunk_id": "f66756ca8653",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 15,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "[67] ShiyueZhangandMohitBansal. Addressingsemanticdriftinquestiongenerationforsemi- supervisedquestionanswering. In Proceedingsofthe2019ConferenceonEmpiricalMeth- odsinNaturalLanguageProcessingandthe9thInternationalJointConferenceonNatural Language Processing (EMNLP-IJCNLP) , pages 2495–2509, Hong Kong, China, Novem- ber 2019. Association for Computational Linguistics. doi: 10.18653/v1/D19-1253. URL https://www.aclweb.org/anthology/D19-1253 ."
+        },
+        {
+          "chunk_id": "906eac82f999",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 15,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "[68] WanjunZhong,JingjingXu,DuyuTang,ZenanXu,NanDuan,MingZhou,JiahaiWang,and JianYin. Reasoningoversemantic-levelgraphforfactchecking. ArXiv ,abs/1909.03745,2019. URL https://arxiv.org/abs/1909.03745 ."
+        },
+        {
+          "chunk_id": "ebc412f3b649",
+          "paper_id": "43dc2a1eb641",
+          "section": "Url Https://Arxiv.Org/Abs/2004.14366 .",
+          "subsection": null,
+          "page": 15,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "16"
+        }
+      ]
+    },
+    {
+      "name": "Appendices For Retrieval-Augmented Generation For",
+      "raw_heading": "Appendices for Retrieval-Augmented Generation for",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": []
+    },
+    {
+      "name": "Knowledge-Intensive Nlp Tasks",
+      "raw_heading": "Knowledge-Intensive NLP Tasks",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": []
+    },
+    {
+      "name": "A Implementationdetails",
+      "raw_heading": "A ImplementationDetails",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": [
+        {
+          "chunk_id": "b1dd56b3b80a",
+          "paper_id": "43dc2a1eb641",
+          "section": "A Implementationdetails",
+          "subsection": null,
+          "page": 16,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "ForOpen-domainQAwereporttestnumbersusing15retrieveddocumentsforRAG-Tokenmodels. For RAG-Sequence models, we report test results using 50 retrieved documents, and we use the ThoroughDecodingapproachsinceanswersaregenerallyshort. WeusegreedydecodingforQAas wedidnotfindbeamsearchimprovedresults. ForOpen-MSMarcoandJeopardyquestiongeneration, we report test numbers using ten retrieved documents for both RAG-Token and RAG-Sequence, andwealsotrainaBART-largemodelasabaseline. Weuseabeamsizeoffour,andusetheFast DecodingapproachforRAG-Sequencemodels,asThoroughDecodingdidnotimproveperformance."
+        }
+      ]
+    },
+    {
+      "name": "B Humanevaluation",
+      "raw_heading": "B HumanEvaluation",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": [
+        {
+          "chunk_id": "258d7a531790",
+          "paper_id": "43dc2a1eb641",
+          "section": "B Humanevaluation",
+          "subsection": null,
+          "page": 16,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Figure4: Annotationinterfaceforhumanevaluationoffactuality. Apop-outfordetailedinstructions andaworkedexampleappearwhenclicking\"viewtoolguide\"."
+        },
+        {
+          "chunk_id": "c24330e30459",
+          "paper_id": "43dc2a1eb641",
+          "section": "B Humanevaluation",
+          "subsection": null,
+          "page": 16,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Figure 4showsthe userinterface forhuman evaluation. Toavoidanybiases forscreen position, whichmodelcorrespondedtosentenceAandsentenceBwasrandomlyselectedforeachexample. Annotatorswereencouragedtoresearchthetopicusingtheinternet,andweregivendetailedinstruc- tionsandworkedexamplesinafullinstructionstab. Weincludedsomegoldsentencesinorderto assesstheaccuracyoftheannotators. Twoannotatorsdidnotperformwellontheseexamplesand theirannotationswereremovedfromtheresults."
+        }
+      ]
+    },
+    {
+      "name": "C Trainingsetupdetails",
+      "raw_heading": "C TrainingsetupDetails",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": [
+        {
+          "chunk_id": "2c716b362319",
+          "paper_id": "43dc2a1eb641",
+          "section": "C Trainingsetupdetails",
+          "subsection": null,
+          "page": 16,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "WetrainallRAGmodelsandBARTbaselinesusingFairseq[45]. 2 Wetrainwithmixedprecision floatingpointarithmetic[40],distributingtrainingacross8,32GBNVIDIAV100GPUs,though trainingandinferencecanberunononeGPU.WefindthatdoingMaximumInnerProductSearch withFAISSissufficientlyfastonCPU,sowestoredocumentindexvectorsonCPU,requiring ∼ 100 GBofCPUmemoryforallofWikipedia. Aftersubmission,WehaveportedourcodetoHuggingFace Transformers[66] 3 ,whichachievesequivalentperformancetothepreviousversionbutisacleaner andeasiertouseimplementation. Thisversionisalsoopen-sourced. Wealsocompressthedocument indexusingFAISS’scompressiontools,reducingtheCPUmemoryrequirementto36GB.Scriptsto runexperimentswithRAGcanbefoundat https://github.com/huggingface/transformers/ blob/master/examples/rag/README.md andaninteractivedemoofaRAGmodelcanbefound at https://huggingface.co/rag/"
+        }
+      ]
+    },
+    {
+      "name": "Https://Github.Com/Pytorch/Fairseq",
+      "raw_heading": "2 https://github.com/pytorch/fairseq",
+      "start_page": 16,
+      "end_page": 16,
+      "chunks": []
+    },
+    {
+      "name": "Https://Github.Com/Huggingface/Transformers",
+      "raw_heading": "3 https://github.com/huggingface/transformers",
+      "start_page": 16,
+      "end_page": 17,
+      "chunks": [
+        {
+          "chunk_id": "b069d3238c38",
+          "paper_id": "43dc2a1eb641",
+          "section": "Https://Github.Com/Huggingface/Transformers",
+          "subsection": null,
+          "page": 16,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "17"
+        }
+      ]
+    },
+    {
+      "name": "D Furtherdetailsonopen-Domainqa",
+      "raw_heading": "D FurtherDetailsonOpen-DomainQA",
+      "start_page": 17,
+      "end_page": 17,
+      "chunks": [
+        {
+          "chunk_id": "b83a9de6d9ec",
+          "paper_id": "43dc2a1eb641",
+          "section": "D Furtherdetailsonopen-Domainqa",
+          "subsection": null,
+          "page": 17,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Foropen-domainQA,multipleanswerannotationsareoftenavailableforagivenquestion. These answerannotationsareexploitedbyextractivemodelsduringtrainingastypicallyalltheanswer annotationsareusedtofindmatcheswithindocumentswhenpreparingtrainingdata. ForRAG,we alsomakeuseofmultipleannotationexamplesforNaturalQuestionsandWebQuestionsbytraining themodelwitheach ( q,a ) pairseparately,leadingtoasmallincreaseinaccuracy. ForTriviaQA, thereareoftenmanyvalidanswerstoagivenquestion,someofwhicharenotsuitabletrainingtargets, suchasemojiorspellingvariants. ForTriviaQA,wefilteroutanswercandidatesiftheydonotoccur intop1000documentsforthequery."
+        },
+        {
+          "chunk_id": "c48004390eca",
+          "paper_id": "43dc2a1eb641",
+          "section": "D Furtherdetailsonopen-Domainqa",
+          "subsection": null,
+          "page": 17,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "CuratedTrecpreprocessing TheanswersforCuratedTrecaregivenintheformofregularexpres- sions,whichhasbeensuggestedasareasonwhyitisunsuitableforanswer-generationmodels[20]. Toovercomethis,weuseapre-processingstepwherewefirstretrievethetop1000documentsfor eachquery,andusetheanswerthatmostfrequentlymatchestheregexpatternasthesupervision target. Ifnomatchesarefound,weresorttoasimpleheuristic: generateallpossiblepermutationsfor eachregex,replacingnon-deterministicsymbolsintheregexnestedtreestructurewithawhitespace."
+        },
+        {
+          "chunk_id": "2b01b58c10da",
+          "paper_id": "43dc2a1eb641",
+          "section": "D Furtherdetailsonopen-Domainqa",
+          "subsection": null,
+          "page": 17,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "TriviaQAEvaluationsetups Theopen-domainQAcommunitycustomarilyusespublicdevelop- mentdatasetsastestdatasets,astestdataforQAdatasetsisoftenrestrictedanddedicatedtoreading compehensionpurposes. WereportourresultsusingthedatasetssplitsusedinDPR[26],whichare consistentwithcommonpracticeinOpen-domainQA.ForTriviaQA,thistestdatasetisthepublic TriviaQAWebDevelopmentsplit. Robertsetal.[52]usedtheTriviaQAofficialWikipediatestset instead. Févryetal.[14]followthisconventioninordertocomparewithRobertsetal.[52](See appendixof[14]). Wereportresultsonbothtestsetstoenablefaircomparisontobothapproaches. WefindthatourperformanceismuchhigherusingtheofficialWikitestset,ratherthanthemore conventionalopen-domaintestset,whichweattributetotheofficialWikitestsetquestionsbeing simplertoanswerfromWikipedia."
+        }
+      ]
+    },
+    {
+      "name": "E Furtherdetailsonfever",
+      "raw_heading": "E FurtherDetailsonFEVER",
+      "start_page": 17,
+      "end_page": 17,
+      "chunks": [
+        {
+          "chunk_id": "6e80502c2407",
+          "paper_id": "43dc2a1eb641",
+          "section": "E Furtherdetailsonfever",
+          "subsection": null,
+          "page": 17,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "For FEVER classification, we follow the practice from [32], and first re-generate the claim, and thenclassifyusingtherepresentationofthefinalhiddenstate,beforefinallymarginalizingacross documentstoobtaintheclassprobabilities. TheFEVERtasktraditionallyhastwosub-tasks. The firstistoclassifytheclaimaseither\"Supported\",\"Refuted\"or\"NotEnoughInfo\",whichisthetask weexploreinthemainpaper. FEVER’sothersub-taskinvolvesextractingsentencesfromWikipedia asevidencesupportingtheclassificationprediction. AsFEVERusesadifferentWikipediadumpto us,directlytacklingthistaskisnotstraightforward. Wehopetoaddressthisinfuturework."
+        }
+      ]
+    },
+    {
+      "name": "F Nulldocumentprobabilities",
+      "raw_heading": "F NullDocumentProbabilities",
+      "start_page": 17,
+      "end_page": 17,
+      "chunks": [
+        {
+          "chunk_id": "0ab4c00f3a3d",
+          "paper_id": "43dc2a1eb641",
+          "section": "F Nulldocumentprobabilities",
+          "subsection": null,
+          "page": 17,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Weexperimentedwithadding\"Nulldocument\"mechanismtoRAG,similartoREALM[20]inorder tomodelcaseswherenousefulinformationcouldberetrievedforagiveninput. Here,if k documents wereretrieved,wewouldadditionally\"retrieve\"anemptydocumentandpredictalogitforthenull document,beforemarginalizingover k +1 predictions. Weexploredmodellingthisnulldocument logitbylearning(i)adocumentembeddingforthenulldocument,(ii)astaticlearntbiasterm,or (iii)aneuralnetworktopredictthelogit. Wedidnotfindthattheseimprovedperformance,soin theinterestsofsimplicity,weomitthem. ForOpenMS-MARCO,whereusefulretrieveddocuments cannotalwaysberetrieved,weobservethatthemodellearnstoalwaysretrieveaparticularsetof documentsforquestionsthatarelesslikelytobenefitfromretrieval,suggestingthatnulldocument mechanismsmaynotbenecessaryforRAG."
+        }
+      ]
+    },
+    {
+      "name": "G Parameters",
+      "raw_heading": "G Parameters",
+      "start_page": 17,
+      "end_page": 18,
+      "chunks": [
+        {
+          "chunk_id": "616a693c8082",
+          "paper_id": "43dc2a1eb641",
+          "section": "G Parameters",
+          "subsection": null,
+          "page": 17,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "OurRAGmodelscontainthetrainableparametersfortheBERT-basequeryanddocumentencoderof DPR,with110Mparameterseach(althoughwedonottrainthedocumentencoderourselves)and 406MtrainableparametersfromBART-large,406Mparameters,makingatotalof626Mtrainable"
+        },
+        {
+          "chunk_id": "b2dc4717df32",
+          "paper_id": "43dc2a1eb641",
+          "section": "G Parameters",
+          "subsection": null,
+          "page": 17,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "18"
+        },
+        {
+          "chunk_id": "6cc073a3bc41",
+          "paper_id": "43dc2a1eb641",
+          "section": "G Parameters",
+          "subsection": null,
+          "page": 18,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "Table7: Numberofinstancesinthedatasetsused. *Ahiddensubsetofthisdataisusedforevaluation"
+        },
+        {
+          "chunk_id": "65e1c29079ed",
+          "paper_id": "43dc2a1eb641",
+          "section": "G Parameters",
+          "subsection": null,
+          "page": 18,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Task Train Development Test NaturalQuestions 79169 8758 3611 TriviaQA 78786 8838 11314 WebQuestions 3418 362 2033 CuratedTrec 635 134 635 JeopardyQuestionGeneration 97392 13714 26849 MS-MARCO 153726 12468 101093* FEVER-3-way 145450 10000 10000 FEVER-2-way 96966 6666 6666"
+        },
+        {
+          "chunk_id": "01ad2682fcd2",
+          "paper_id": "43dc2a1eb641",
+          "section": "G Parameters",
+          "subsection": null,
+          "page": 18,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "parameters. Thebestperforming\"closed-book\"(parametriconly)open-domainQAmodelisT5-11B with11Billiontrainableparameters. TheT5modelwiththeclosestnumberofparameterstoour modelsisT5-large(770Mparameters),whichachievesascoreof28.9EMonNaturalQuestions[52], substantiallybelowthe44.5thatRAG-Sequenceachieves,indicatingthathybridparametric/non- parametricmodelsrequirefarfewertrainableparametersforstrongopen-domainQAperformance. Thenon-parametricmemoryindexdoesnotconsistoftrainableparameters,butdoesconsistsof21M 728dimensionalvectors,consistingof15.3Bvalues. Thesecanbeeasilybestoredat8-bitfloating pointprecisiontomanagememoryanddiskfootprints."
+        }
+      ]
+    },
+    {
+      "name": "H Retrievalcollapse",
+      "raw_heading": "H RetrievalCollapse",
+      "start_page": 18,
+      "end_page": 18,
+      "chunks": [
+        {
+          "chunk_id": "4a4242e23b5f",
+          "paper_id": "43dc2a1eb641",
+          "section": "H Retrievalcollapse",
+          "subsection": null,
+          "page": 18,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "In preliminary experiments, we observed that for some tasks such as story generation [11], the retrievalcomponentwould“collapse”andlearntoretrievethesamedocumentsregardlessofthe input. Inthesecases,onceretrievalhadcollapsed,thegeneratorwouldlearntoignorethedocuments, andtheRAGmodelwouldperformequivalentlytoBART.Thecollapsecouldbeduetoaless-explicit requirementforfactualknowledgeinsometasks,orthelongertargetsequences,whichcouldresult inlessinformativegradientsfortheretriever. Perezetal.[46]alsofoundspuriousretrievalresults whenoptimizingaretrievalcomponentinordertoimproveperformanceondownstreamtasks."
+        }
+      ]
+    },
+    {
+      "name": "I Numberofinstancesperdataset",
+      "raw_heading": "I Numberofinstancesperdataset",
+      "start_page": 18,
+      "end_page": 19,
+      "chunks": [
+        {
+          "chunk_id": "a27ef8361b40",
+          "paper_id": "43dc2a1eb641",
+          "section": "I Numberofinstancesperdataset",
+          "subsection": null,
+          "page": 18,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Thenumberoftraining,developmentandtestdatapointsineachofourdatasetsisshowninTable7."
+        },
+        {
+          "chunk_id": "93cd75931ebd",
+          "paper_id": "43dc2a1eb641",
+          "section": "I Numberofinstancesperdataset",
+          "subsection": null,
+          "page": 18,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "19"
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "f673442b8108",
+      "paper_id": "43dc2a1eb641",
+      "page": 1,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "z4\nz3\nz2",
+        "",
+        ""
+      ],
+      "rows": [
+        [
+          "",
+          "",
+          "",
+          "z3\nz2",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "z1",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "98c82484f1c6",
+      "paper_id": "43dc2a1eb641",
+      "page": 5,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "The"
+      ],
+      "rows": [
+        [
+          "\"The",
+          "Sun",
+          "Also",
+          "Rises",
+          "\"is",
+          "a",
+          "novel",
+          "by",
+          "this",
+          "au",
+          "thor",
+          "of",
+          "\"The",
+          "Sun"
+        ]
+      ]
+    },
+    {
+      "table_id": "5ea5da0c92dc",
+      "paper_id": "43dc2a1eb641",
+      "page": 5,
+      "caption": null,
+      "headers": [
+        "Sun",
+        ""
+      ],
+      "rows": [
+        [
+          "Also",
+          "Rises\""
+        ]
+      ]
+    },
+    {
+      "table_id": "ee71d485c0eb",
+      "paper_id": "43dc2a1eb641",
+      "page": 5,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "\"The",
+        "",
+        "Sun",
+        "AlsoR",
+        "",
+        "ises\"",
+        "is",
+        "a",
+        "novel",
+        "by",
+        "this",
+        "au",
+        "thoro",
+        "f\"A"
+      ],
+      "rows": [
+        [
+          "\"The",
+          "Sun",
+          "Also",
+          "Rises\"",
+          "is",
+          "a",
+          "novel",
+          "by",
+          "this",
+          "",
+          "au",
+          "thor",
+          "of",
+          "\"A",
+          "Farewell",
+          "",
+          "to",
+          "Arms\"",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "76c28baf07b7",
+      "paper_id": "43dc2a1eb641",
+      "page": 7,
+      "caption": null,
+      "headers": [
+        "RAG-Tok\nRAG-Seq",
+        ""
+      ],
+      "rows": [
+        [
+          "",
+          "RAG-Tok\nRAG-Seq"
+        ]
+      ]
+    },
+    {
+      "table_id": "122bbf5caf5b",
+      "paper_id": "43dc2a1eb641",
+      "page": 7,
+      "caption": null,
+      "headers": [
+        "RAG-Tok\nRAG-Seq\nFixedDPR\nBM25",
+        ""
+      ],
+      "rows": [
+        [
+          "",
+          "RAG-Tok\nRAG-Seq\nFixedDPR\nBM25"
+        ]
+      ]
+    }
+  ]
+}

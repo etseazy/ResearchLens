@@ -194,12 +194,14 @@ class OpenAICompatibleReasoner(LLMReasoner):
     def __init__(self, 
                  base_url: str | None = None, 
                  api_key: str | None = None,
-                 model: str = "gpt-4o"):
+                 model: str | None = None):
         self.base_url = base_url or os.environ.get("LLM_BASE_URL", "http://localhost:20128/v1")
         self.api_key = api_key or os.environ.get("LLM_API_KEY", "default")
-        self.model = model
+        self.model = model or os.environ.get("LLM_MODEL", "auto")
 
     def call_json(self, prompt: str, max_tokens: int = 1024) -> dict:
+        """Call an OpenAI-compatible endpoint with retries and robust response handling."""
+
         body = json.dumps(
             {
                 "model": self.model,
@@ -207,23 +209,61 @@ class OpenAICompatibleReasoner(LLMReasoner):
                 "messages": [{"role": "user", "content": prompt}],
             }
         ).encode("utf-8")
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read())
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"LLM call failed (base_url={self.base_url}): {e}") from e
 
-        text = data["choices"][0]["message"]["content"]
-        return json.loads(_strip_json_fences(text))
+        last_error = None
+
+        for attempt in range(3):
+            req = urllib.request.Request(
+                f"{self.base_url}/chat/completions",
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self.api_key}",
+                },
+                method="POST",
+            )
+
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.loads(resp.read())
+
+                choices = data.get("choices", [])
+                if not choices:
+                    raise RuntimeError("LLM returned no choices")
+
+                message = choices[0].get("message") or {}
+                text = message.get("content")
+
+                # Some OmniRoute providers can occasionally return an empty/null
+                # content field. Retry instead of crashing the whole question.
+                if not text or not text.strip():
+                    raise RuntimeError("LLM returned empty response content")
+
+                cleaned = _strip_json_fences(text)
+
+                try:
+                    return json.loads(cleaned)
+                except json.JSONDecodeError as e:
+                    # Some providers occasionally add a little prose around JSON.
+                    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+                    if match:
+                        return json.loads(match.group(0))
+                    raise RuntimeError(
+                        f"LLM returned invalid JSON: {cleaned[:300]}"
+                    ) from e
+
+            except Exception as e:
+                last_error = e
+
+                if attempt < 2:
+                    import time
+                    time.sleep(1.5 * (attempt + 1))
+                else:
+                    break
+
+        raise RuntimeError(
+            f"LLM call failed after 3 attempts: {last_error}"
+        ) from last_error
 
     def answer(self, query: str, evidence: list[EvidenceItem]) -> StructuredAnswer:
         prompt = _ANSWER_PROMPT.format(query=query, evidence_block=_evidence_block(evidence))
@@ -255,7 +295,11 @@ def get_default_reasoner() -> LLMReasoner:
     omniroute_url = os.environ.get("LLM_BASE_URL", "http://localhost:20128/v1")
     try:
         # Quick ping to see if OmniRoute is running
-        req = urllib.request.Request(f"{omniroute_url}/models")
+        omniroute_key = os.environ.get("LLM_API_KEY", "default")
+        req = urllib.request.Request(
+            f"{omniroute_url}/models",
+            headers={"Authorization": f"Bearer {omniroute_key}"}
+        )
         with urllib.request.urlopen(req, timeout=2) as _:
             return OpenAICompatibleReasoner(base_url=omniroute_url)
     except Exception:

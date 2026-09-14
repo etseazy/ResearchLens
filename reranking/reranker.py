@@ -46,7 +46,7 @@ class CrossEncoderReranker(Reranker):
     on first call and cached for efficiency.
     """
 
-    MODEL_NAME = "cross-encoder/ms-marco-MiniLMv2-L-12"
+    MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
     def __init__(self):
         self.model = None  # Lazy-loaded on first score() call

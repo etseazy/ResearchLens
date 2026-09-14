@@ -1,0 +1,319 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║  HOW TO INTEGRATE EVALUATION FRAMEWORK INTO YOUR RESEARCHLENS                ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+QUICK START (5 steps)
+───────────────────────────────────────────────────────────────────────────────
+
+1. Copy files into ResearchLens:
+
+   cp -r evaluation_framework/evaluation/ researchlens/
+   cp evaluation_framework/eval_benchmark.py researchlens/
+   cp evaluation_framework/eval_dataset_example.json researchlens/
+   cp evaluation_framework/EVALUATION.md researchlens/
+
+2. Index your papers:
+
+   cd researchlens/
+   python run_phase1.py /path/to/paper1.pdf
+   python run_phase1.py /path/to/paper2.pdf
+   python run_phase2.py build
+
+3. Find chunk IDs for your test queries (manual):
+
+   python run_phase5.py ask "sparse attention"
+   
+   Output shows:
+   Evidence:
+   [1] (chunk_abc123) "..."
+   [2] (chunk_def456) "..."
+   
+   Note which chunks are relevant.
+
+4. Create your evaluation dataset:
+
+   Create eval_my_dataset.json:
+   
+   [
+     {
+       "query": "sparse attention",
+       "relevant_chunk_ids": ["chunk_abc123", "chunk_def456"]
+     },
+     {
+       "query": "knowledge distillation",
+       "relevant_chunk_ids": ["chunk_ghi789"]
+     }
+   ]
+
+5. Run evaluation:
+
+   python eval_benchmark.py eval_my_dataset.json --output results.json
+
+Done! Results are in results.json.
+
+═══════════════════════════════════════════════════════════════════════════════
+FILE PLACEMENT
+═══════════════════════════════════════════════════════════════════════════════
+
+After copying, your directory structure should look like:
+
+  researchlens/
+  ├── evaluation/
+  │   ├── __init__.py
+  │   ├── metrics.py
+  │   └── evaluator.py
+  ├── eval_benchmark.py
+  ├── eval_dataset_example.json
+  ├── EVALUATION.md
+  ├── indexing/
+  ├── retrieval/
+  ├── reranking/
+  ├── reasoning/
+  ├── intelligence/
+  └── ... (other existing files)
+
+═══════════════════════════════════════════════════════════════════════════════
+RUNNING YOUR FIRST EVALUATION
+═══════════════════════════════════════════════════════════════════════════════
+
+Command:
+
+  python eval_benchmark.py eval_my_dataset.json --output my_results.json
+
+This will:
+  1. Load your evaluation dataset
+  2. For each query, run HybridRetriever.retrieve()
+  3. Compare results against your ground truth
+  4. Calculate Recall@K, MRR, NDCG@K
+  5. Print results to console
+  6. Save detailed results to my_results.json
+
+═══════════════════════════════════════════════════════════════════════════════
+COMPARING TWO RUNS
+═══════════════════════════════════════════════════════════════════════════════
+
+Run 1 (baseline):
+
+  python eval_benchmark.py dataset.json --output baseline_results.json
+
+Run 2 (after some improvement):
+
+  python eval_benchmark.py dataset.json --output improved_results.json
+
+Compare:
+
+  import json
+  
+  with open("baseline_results.json") as f:
+      baseline = json.load(f)
+  
+  with open("improved_results.json") as f:
+      improved = json.load(f)
+  
+  metrics = ["recall@5_mean", "mrr_mean", "ndcg@5_mean"]
+  
+  print("Metric                Baseline    Improved    Change")
+  print("-" * 60)
+  
+  for metric in metrics:
+      b = baseline["aggregate"].get(metric, 0)
+      i = improved["aggregate"].get(metric, 0)
+      change = (i - b) / b * 100 if b > 0 else 0
+      print(f"{metric:20s}  {b:.4f}      {i:.4f}      {change:+.1f}%")
+
+═══════════════════════════════════════════════════════════════════════════════
+DOCUMENTATION FILES
+═══════════════════════════════════════════════════════════════════════════════
+
+For more information, see:
+
+  EVALUATION.md
+    └─ Complete framework documentation
+       • How each metric works
+       • Dataset format details
+       • All command-line options
+       • API reference
+       • Extending the framework
+
+  EVALUATION_FRAMEWORK_SUMMARY.md
+    └─ Implementation details
+       • Architecture overview
+       • What was tested
+       • Testing verification status
+       • Known limitations
+
+  EVALUATION_QUICK_START.txt
+    └─ Quick reference
+       • Setup checklist
+       • Common commands
+       • Metrics explanation
+       • Quick examples
+
+═══════════════════════════════════════════════════════════════════════════════
+PREPARING EVALUATION DATASETS
+═══════════════════════════════════════════════════════════════════════════════
+
+RECOMMENDED APPROACH:
+
+1. Start with 5-10 queries to test the framework
+2. As you gain confidence, expand to 20-50 queries
+3. Try to cover different aspects (efficiency, architecture, techniques)
+
+EXAMPLE QUERIES (for ML/transformer papers):
+
+  • "How can we improve inference speed?"
+  • "What are attention mechanisms?"
+  • "Knowledge distillation techniques"
+  • "Sparse attention methods"
+  • "Model compression approaches"
+  • "How do transformers work?"
+  • "What is a BERT model?"
+  • "How can we reduce memory usage?"
+  • "What are efficient transformers?"
+  • "Pruning and quantization methods"
+
+GROUND TRUTH PROCESS:
+
+  For each query:
+    1. Run: python run_phase5.py ask "your query"
+    2. Review all returned chunks
+    3. Identify which ones answer your query correctly
+    4. Note their chunk_ids
+    5. Add to eval_my_dataset.json
+
+═══════════════════════════════════════════════════════════════════════════════
+TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════════════════════
+
+Error: "No index found at indexing/output"
+
+  Solution: Build the index first
+  Command: python run_phase2.py build
+
+Error: "Dataset file not found"
+
+  Solution: Verify path to your eval JSON file
+  Example: python eval_benchmark.py /full/path/to/eval_dataset.json
+
+Error: "ModuleNotFoundError: No module named 'evaluation'"
+
+  Solution: Make sure you copied the evaluation/ directory correctly
+  Verify: ls -la evaluation/__init__.py should exist
+
+Error: Results look suspiciously low/high
+
+  Possible causes:
+    • Ground truth incomplete (missing relevant chunks)
+    • Query too ambiguous (matches many irrelevant chunks)
+    • Query too specific (very few relevant chunks)
+  
+  Fix: Manually verify 2-3 queries:
+    1. Run: python run_phase5.py ask "your query"
+    2. Check if top results match your ground truth
+    3. Adjust ground truth if needed
+
+═══════════════════════════════════════════════════════════════════════════════
+NEXT STEPS AFTER BASIC EVALUATION
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Track metrics over time
+   • Evaluate regularly as you modify ResearchLens
+   • Save results with timestamps
+   • Plot metrics over time
+
+2. Expand evaluation dataset
+   • Start with 10 queries → 50 queries
+   • Cover more diverse topics
+   • Include edge cases and hard queries
+
+3. Analyze per-query results
+   • Which queries have low scores?
+   • Why are some queries hard?
+   • What system improvements would help?
+
+4. Use for A/B testing
+   • Test different retrieval settings
+   • Compare embedding models
+   • Evaluate reranker changes
+
+5. Share results
+   • Document your evaluation set
+   • Track improvements over time
+   • Share results with team
+
+═══════════════════════════════════════════════════════════════════════════════
+EVALUATION DATASET CHECKLIST
+═══════════════════════════════════════════════════════════════════════════════
+
+Before running evaluation, verify:
+
+☐ Have you indexed at least 2-3 papers?
+  Command: python run_phase2.py build
+
+☐ Can you retrieve results?
+  Command: python run_phase5.py ask "test query"
+
+☐ Have you created eval_my_dataset.json?
+  Format: JSON file with queries and relevant_chunk_ids
+
+☐ Does your dataset have at least 5 queries?
+  Recommendation: 10+ for meaningful results
+
+☐ Did you manually verify ground truth?
+  Method: Run python run_phase5.py ask "query" and check chunk_ids
+
+☐ Are all chunk_ids valid?
+  Check: Verify they appear in actual retrieval results
+
+═══════════════════════════════════════════════════════════════════════════════
+TIPS FOR BETTER EVALUATION
+═══════════════════════════════════════════════════════════════════════════════
+
+1. DIVERSITY
+   Mix query types:
+   • Short queries ("sparse attention")
+   • Long queries ("How can we improve...")
+   • Specific ("What is BERT?")
+   • General ("Transformer architectures")
+
+2. RELEVANCE COVERAGE
+   Don't over-label:
+   • Include only clearly relevant chunks
+   • If borderline, don't include
+   • Better to have high-quality labels than many labels
+
+3. DOCUMENT VARIETY
+   Use papers from different sources:
+   • Different authors/venues
+   • Different sub-topics
+   • Different paper styles/formats
+
+4. CONSISTENT EVALUATION SET
+   Once prepared, keep it fixed:
+   • Same queries for all runs
+   • Same ground truth
+   • Same index (don't add papers between runs)
+
+5. REGULAR EVALUATION
+   • Evaluate after major changes
+   • Track metrics in a spreadsheet
+   • Look for trends over time
+
+═══════════════════════════════════════════════════════════════════════════════
+INTEGRATION CHECKLIST
+═══════════════════════════════════════════════════════════════════════════════
+
+☐ Copied evaluation/ directory into researchlens/
+☐ Copied eval_benchmark.py into researchlens/
+☐ Copied eval_dataset_example.json into researchlens/
+☐ Copied EVALUATION.md into researchlens/
+☐ Papers are ingested (python run_phase1.py ...)
+☐ Index is built (python run_phase2.py build)
+☐ Evaluation dataset is prepared (eval_my_dataset.json)
+☐ Can run: python eval_benchmark.py eval_my_dataset.json
+☐ Results are readable (check console output or JSON)
+
+═══════════════════════════════════════════════════════════════════════════════
+
+You're ready to benchmark! Start with eval_benchmark.py and see what metrics
+your ResearchLens gets. Then iteratively improve and re-evaluate.

@@ -1,0 +1,1935 @@
+{
+  "paper_id": "1784da4bc4a7",
+  "source_file": "paper2.pdf",
+  "title": "Untitled",
+  "authors": [
+    "Language Understanding",
+    "JacobDevlin Ming-WeiChang KentonLee KristinaToutanova",
+    "GoogleAILanguage",
+    "{ jacobdevlin",
+    "mingweichang",
+    "kentonl",
+    "kristout } @google.com"
+  ],
+  "num_pages": 16,
+  "sections": [
+    {
+      "name": "Front Matter",
+      "raw_heading": "",
+      "start_page": 0,
+      "end_page": 1,
+      "chunks": [
+        {
+          "chunk_id": "29f166df8c10",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "BERT: Pre-training of Deep Bidirectional Transformers for"
+        },
+        {
+          "chunk_id": "77b87247fe8d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Language Understanding"
+        },
+        {
+          "chunk_id": "731ad92636ae",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "JacobDevlin Ming-WeiChang KentonLee KristinaToutanova"
+        },
+        {
+          "chunk_id": "a6161b19739b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "GoogleAILanguage"
+        },
+        {
+          "chunk_id": "45d172209c38",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "{ jacobdevlin,mingweichang,kentonl,kristout } @google.com"
+        },
+        {
+          "chunk_id": "3d1763cd2e9a",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "Abstract There are two existing strategies for apply-"
+        },
+        {
+          "chunk_id": "f32a8ba65dfa",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "ingpre-trainedlanguage representations todown- We introduce a new language representa- stream tasks: feature-based and fine-tuning . The 9102 tion model called BERT , which stands for feature-based approach, such as ELMo (Peters B idirectional E ncoder R epresentations from T ransformers. Unlike recent language repre- et al., 2018a), uses task-specific architectures that sentation models (Peters et al., 2018a; Rad- include the pre-trained representations as addi- y ford et al., 2018), BERT is designed to pre- tional features. The fine-tuning approach, such as a train deep bidirectional representations from the Generative Pre-trained Transformer (OpenAI M unlabeledtextbyjointlyconditioningonboth GPT) (Radford et al., 2018), introduces minimal 42 left and right context in all layers. As a re- task-specific parameters, and is trained on the sult,thepre-trainedBERTmodelcanbefine- downstream tasks by simply fine-tuning all pre- tuned with just one additional output layer ] trainedparameters. Thetwoapproachessharethe to create state-of-the-art models for a wide L rangeoftasks,suchasquestionansweringand sameobjectivefunctionduringpre-training,where C language inference, without substantial task- they use unidirectional language models to learn . s specificarchitecturemodifications. generallanguagerepresentations. c [ BERT is conceptually simple and empirically We argue that current techniques restrict the"
+        },
+        {
+          "chunk_id": "94d3a2bd4509",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "powerful. It obtains new state-of-the-art re- power of the pre-trained representations, espe- 2v50840 sults on eleven natural language processing cially for the fine-tuning approaches. The ma- tasks, including pushing the GLUE score to jorlimitationisthatstandardlanguagemodelsare 80.5% (7.7% point absolute improvement), unidirectional, and this limits the choice of archi- MultiNLI accuracy to 86.7% (4.6% absolute tectures that can be used during pre-training. For improvement),SQuADv1.1questionanswer- example,inOpenAIGPT,theauthorsusealeft-to- . ing Test F1 to 93.2 (1.5 point absolute im- 0181 provement) and SQuAD v2.0 Test F1 to 83.1 right architecture, where every token can only at- (5.1pointabsoluteimprovement). tendtoprevioustokensintheself-attentionlayers"
+        },
+        {
+          "chunk_id": "20c32b9650de",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 0,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "oftheTransformer(Vaswanietal.,2017). Suchre- : 1 Introduction v strictionsaresub-optimalforsentence-leveltasks, i X Language model pre-training has been shown to and could be very harmful when applying fine- be effective for improving many natural language tuningbasedapproachestotoken-leveltaskssuch r a processing tasks (Dai and Le, 2015; Peters et al., asquestionanswering,whereitiscrucialtoincor- 2018a; Radford et al., 2018; Howard and Ruder, poratecontextfrombothdirections. 2018). Theseincludesentence-leveltaskssuchas In this paper, we improve the fine-tuning based natural language inference (Bowman et al., 2015; approaches by proposing BERT: B idirectional Williams et al., 2018) and paraphrasing (Dolan E ncoder R epresentations from T ransformers. and Brockett, 2005), which aim to predict the re- BERT alleviates the previously mentioned unidi- lationships between sentences by analyzing them rectionality constraint by using a “masked lan- holistically, as well as token-level tasks such as guage model” (MLM) pre-training objective, in- namedentityrecognitionandquestionanswering, spired by the Cloze task (Taylor, 1953). The wheremodelsarerequiredtoproducefine-grained maskedlanguagemodelrandomlymaskssomeof output at the token level (Tjong Kim Sang and the tokens from the input, and the objective is to DeMeulder,2003;Rajpurkaretal.,2016). predict the original vocabulary id of the masked"
+        },
+        {
+          "chunk_id": "e1d4c5fa1290",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 1,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "word based only on its context. Unlike left-to- These approaches have been generalized to right language model pre-training, the MLM ob- coarser granularities, such as sentence embed- jective enables the representation to fuse the left dings (Kiros et al., 2015; Logeswaran and Lee, and the right context, which allows us to pre- 2018)orparagraphembeddings(LeandMikolov, train a deep bidirectional Transformer. In addi- 2014). To train sentence representations, prior tion to the masked language model, we also use work has used objectives to rank candidate next a “next sentence prediction” task that jointly pre- sentences (Jernite et al., 2017; Logeswaran and trains text-pair representations. The contributions Lee, 2018), left-to-right generation of next sen- ofourpaperareasfollows: tencewordsgivenarepresentationoftheprevious sentence (Kiros et al., 2015), or denoising auto- • Wedemonstratetheimportanceofbidirectional encoderderivedobjectives(Hilletal.,2016). pre-training for language representations. Un- ELMo and its predecessor (Peters et al., 2017, likeRadfordetal.(2018),whichusesunidirec- 2018a) generalize traditional word embedding re- tional language models for pre-training, BERT search along a different dimension. They extract uses masked language models to enable pre- context-sensitive featuresfromaleft-to-rightanda traineddeep bidirectionalrepresentations. This right-to-left language model. The contextual rep- isalsoincontrasttoPetersetal.(2018a),which resentation of each token is the concatenation of uses a shallow concatenation of independently the left-to-right and right-to-left representations. trainedleft-to-rightandright-to-leftLMs. When integrating contextual word embeddings • Weshowthatpre-trainedrepresentationsreduce with existing task-specific architectures, ELMo the need for many heavily-engineered task- advancesthestateoftheartforseveralmajorNLP specific architectures. BERT is the first fine- benchmarks (Peters et al., 2018a) including ques- tuningbasedrepresentationmodelthatachieves tionanswering(Rajpurkaretal.,2016),sentiment state-of-the-art performance on a large suite analysis (Socher et al., 2013), and named entity of sentence-level and token-level tasks, outper- recognition (Tjong Kim Sang and De Meulder, formingmanytask-specificarchitectures. 2003). Melamud et al. (2016) proposed learning"
+        },
+        {
+          "chunk_id": "318f69e30f0b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Front Matter",
+          "subsection": null,
+          "page": 1,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "contextual representations through a task to pre- • BERT advances the state of the art for eleven dictasinglewordfrombothleftandrightcontext NLP tasks. The code and pre-trained mod- using LSTMs. Similar to ELMo, their model is elsareavailableat https://github.com/ feature-based and not deeply bidirectional. Fedus google-research/bert . etal.(2018)showsthattheclozetaskcanbeused toimprovetherobustnessoftextgenerationmod-"
+        }
+      ]
+    },
+    {
+      "name": "Relatedwork",
+      "raw_heading": "2 RelatedWork",
+      "start_page": 1,
+      "end_page": 2,
+      "chunks": [
+        {
+          "chunk_id": "9e6ad8962172",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": null,
+          "page": 1,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "els. Thereisalonghistoryofpre-traininggenerallan- guage representations, and we briefly review the"
+        },
+        {
+          "chunk_id": "8ae503503619",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFine-tuningApproaches",
+          "page": 1,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "mostwidely-usedapproachesinthissection. As with the feature-based approaches, the first"
+        },
+        {
+          "chunk_id": "3bd5cc6e9ad0",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 1,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "Learning widely applicable representations of bedding parameters from unlabeled text (Col- words has been an active area of research for lobertandWeston,2008). decades,includingnon-neural(Brownetal.,1992; More recently, sentence or document encoders Ando and Zhang, 2005; Blitzer et al., 2006) and which produce contextual token representations neural (Mikolov et al., 2013; Pennington et al., have been pre-trained from unlabeled text and 2014) methods. Pre-trained word embeddings fine-tuned for a supervised downstream task (Dai are an integral part of modern NLP systems, of- and Le, 2015; Howard and Ruder, 2018; Radford fering significant improvements over embeddings et al., 2018). The advantage of these approaches learnedfromscratch(Turianetal.,2010). Topre- is that few parameters need to be learned from train word embedding vectors, left-to-right lan- scratch. At least partly due to this advantage, guage modeling objectives have been used (Mnih OpenAIGPT(Radfordetal.,2018)achievedpre- and Hinton, 2009), as well as objectives to dis- viously state-of-the-art results on many sentence- criminate correct from incorrect words in left and level tasks from the GLUE benchmark (Wang rightcontext(Mikolovetal.,2013). et al., 2018a). Left-to-right language model-"
+        },
+        {
+          "chunk_id": "9edf1d2065f9",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "NSP Mask LM Mask LM MNLI NER SQuAD Start/End Span"
+        },
+        {
+          "chunk_id": "13d8aec8d722",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "C T ... T T T ’ ... T ’ C T ... T T T ’ ... T ’ 1 N [SEP] 1 M 1 N [SEP] 1 M"
+        },
+        {
+          "chunk_id": "d683bd8ddad6",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "BERT BERT BERT"
+        },
+        {
+          "chunk_id": "dd28ae94eb0a",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "E E ... E E E ’ ... E ’ E E ... E E E ’ ... E ’ [CLS] 1 N [SEP] 1 M [CLS] 1 N [SEP] 1 M"
+        },
+        {
+          "chunk_id": "07c5da7cc0ae",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "[CLS] Tok 1 ... Tok N [SEP] Tok 1 ... TokM [CLS] Tok 1 ... Tok N [SEP] Tok 1 ... TokM"
+        },
+        {
+          "chunk_id": "198bffe3b57f",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "Masked Sentence A Masked Sentence B Question Paragraph"
+        },
+        {
+          "chunk_id": "77c03b48a395",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "Unlabeled Sentence A and B Pair Question Answer Pair"
+        },
+        {
+          "chunk_id": "81f1912a1aa9",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "Pre-training Fine-Tuning"
+        },
+        {
+          "chunk_id": "c1b58a93f488",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "Figure1: Overallpre-trainingandfine-tuningproceduresforBERT.Apartfromoutputlayers,thesamearchitec- turesareusedinbothpre-trainingandfine-tuning. Thesamepre-trainedmodelparametersareusedtoinitialize models for different down-stream tasks. During fine-tuning, all parameters are fine-tuned. [CLS] is a special symbol added in front of every input example, and [SEP] is a special separator token (e.g. separating ques- tions/answers)."
+        },
+        {
+          "chunk_id": "507f93c6f567",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "UnsupervisedFeature-basedApproaches works in this direction only pre-trained word em-",
+          "page": 2,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "ing and auto-encoder objectives have been used mal difference between the pre-trained architec- for pre-training such models (Howard and Ruder, tureandthefinaldownstreamarchitecture. 2018;Radfordetal.,2018;DaiandLe,2015). Model Architecture BERT’s model architec-"
+        },
+        {
+          "chunk_id": "22afafcac959",
+          "paper_id": "1784da4bc4a7",
+          "section": "Relatedwork",
+          "subsection": "TransferLearningfromSupervisedData tureisamulti-layerbidirectionalTransformeren-",
+          "page": 2,
+          "order": 13,
+          "chunk_type": "paragraph",
+          "text": "coder based on the original implementation de- Therehasalsobeenworkshowingeffectivetrans- scribed in Vaswani et al. (2017) and released in ferfromsupervisedtaskswithlargedatasets,such the tensor2tensor library. 1 Because the use as natural language inference (Conneau et al., ofTransformershasbecomecommonandourim- 2017) and machine translation (McCann et al., plementation is almost identical to the original, 2017). Computervisionresearchhasalsodemon- we will omit an exhaustive background descrip- strated the importance of transfer learning from tionofthemodelarchitectureandreferreadersto largepre-trainedmodels,whereaneffectiverecipe Vaswani et al. (2017) as well as excellent guides is to fine-tune models pre-trained with Ima- suchas“TheAnnotatedTransformer.” 2 geNet(Dengetal.,2009;Yosinskietal.,2014). In this work, we denote the number of layers"
+        }
+      ]
+    },
+    {
+      "name": "Bert (I.E., Transformerblocks)As L , Thehiddensizeas",
+      "raw_heading": "3 BERT (i.e., Transformerblocks)as L , thehiddensizeas",
+      "start_page": 2,
+      "end_page": 2,
+      "chunks": [
+        {
+          "chunk_id": "89cc7c20d55d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Bert (I.E., Transformerblocks)As L , Thehiddensizeas",
+          "subsection": null,
+          "page": 2,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "H , and the number of self-attention heads as A . 3 We introduce BERT and its detailed implementa- We primarily report results on two model sizes: tion in this section. There are two steps in our BERT (L=12, H=768, A=12, Total Param- BASE framework: pre-training and fine-tuning . Dur- eters=110M) and BERT (L=24, H=1024, LARGE ingpre-training,themodelistrainedonunlabeled A=16,TotalParameters=340M). data over different pre-training tasks. For fine- BERT waschosentohavethesamemodel BASE tuning, the BERT model is first initialized with size as OpenAI GPT for comparison purposes. the pre-trained parameters, and all of the param- Critically, however, the BERT Transformer uses eters are fine-tuned using labeled data from the bidirectional self-attention, while the GPT Trans- downstreamtasks. Eachdownstreamtaskhassep- formerusesconstrainedself-attentionwhereevery arate fine-tuned models, eventhough theyare ini- 4 tokencanonlyattendtocontexttoitsleft. tializedwiththesamepre-trainedparameters. The question-answeringexampleinFigure1willserve 1 https://github.com/tensorflow/tensor2tensor"
+        }
+      ]
+    },
+    {
+      "name": "Http://Nlp.Seas.Harvard.Edu/2018/04/03/Attention.Html",
+      "raw_heading": "2 http://nlp.seas.harvard.edu/2018/04/03/attention.html",
+      "start_page": 2,
+      "end_page": 2,
+      "chunks": [
+        {
+          "chunk_id": "00e7fff74ad6",
+          "paper_id": "1784da4bc4a7",
+          "section": "Http://Nlp.Seas.Harvard.Edu/2018/04/03/Attention.Html",
+          "subsection": null,
+          "page": 2,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "asarunningexampleforthissection."
+        }
+      ]
+    },
+    {
+      "name": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+      "raw_heading": "3 Inallcaseswesetthefeed-forward/filtersizetobe 4 H ,",
+      "start_page": 2,
+      "end_page": 4,
+      "chunks": [
+        {
+          "chunk_id": "28ffbda1fe79",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": null,
+          "page": 2,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "A distinctive feature of BERT is its unified ar- i.e.,3072forthe H =768 and4096forthe H =1024 . chitecture across different tasks. There is mini- 4 We note that in the literature the bidirectional Trans-"
+        },
+        {
+          "chunk_id": "b70386a5cb2a",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": null,
+          "page": 3,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Input/OutputRepresentations TomakeBERT Inordertotrainadeepbidirectionalrepresenta-"
+        },
+        {
+          "chunk_id": "c143556e58d3",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": null,
+          "page": 3,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "handle a variety of down-stream tasks, our input tion,wesimplymasksomepercentageoftheinput representation is able to unambiguously represent tokens at random, and then predict those masked both a single sentence and a pair of sentences tokens. We refer to this procedure as a “masked (e.g., (cid:104) Question,Answer (cid:105) )inonetokensequence. LM” (MLM), although it is often referred to as a Throughoutthiswork,a“sentence”canbeanarbi- Cloze task in the literature (Taylor, 1953). In this traryspanofcontiguoustext,ratherthananactual case,thefinalhiddenvectorscorrespondingtothe linguisticsentence. A“sequence”referstothein- mask tokens are fed into an output softmax over puttokensequencetoBERT,whichmaybeasin- the vocabulary, as in a standard LM. In all of our glesentenceortwosentencespackedtogether. experiments, we mask 15% of all WordPiece to-"
+        },
+        {
+          "chunk_id": "0153eeac313e",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": null,
+          "page": 3,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "We use WordPiece embeddings (Wu et al., kens in each sequence at random. In contrast to 2016) with a 30,000 token vocabulary. The first denoisingauto-encoders(Vincentetal.,2008),we token of every sequence is always a special clas- only predict the masked words rather than recon- sification token ( [CLS] ). The final hidden state structingtheentireinput. corresponding to this token is used as the ag- Although this allows us to obtain a bidirec- gregate sequence representation for classification tional pre-trained model, a downside is that we tasks. Sentence pairs are packed together into a are creating a mismatch between pre-training and singlesequence. Wedifferentiatethesentencesin fine-tuning,sincethe [MASK] tokendoesnotap- two ways. First, we separate them with a special pear during fine-tuning. To mitigate this, we do token( [SEP] ).Second,weaddalearnedembed- not always replace “masked” words with the ac- ding to every token indicating whether it belongs tual [MASK] token. The training data generator tosentence A orsentence B .AsshowninFigure1, chooses15%ofthetokenpositionsatrandomfor wedenoteinputembeddingas E ,thefinalhidden prediction. If the i -th token is chosen, we replace vector of the special [CLS] token as C ∈ R H , the i -th token with (1) the [MASK] token 80% of and the final hidden vector for the i th input token the time (2) a random token 10% of the time (3) as T ∈ R H . the unchanged i -th token 10% of the time. Then, i For a given token, its input representation is T will be used to predict the original token with i constructedbysummingthecorrespondingtoken, cross entropy loss. We compare variations of this segment, and position embeddings. A visualiza- procedureinAppendixC.2. tionofthisconstructioncanbeseeninFigure2. Task #2: Next Sentence Prediction (NSP)"
+        },
+        {
+          "chunk_id": "f6b9117b9778",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 3,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "tionAnswering(QA)andNaturalLanguageInfer- Unlike Peters et al. (2018a) and Radford et al. ence (NLI) are based on understanding the rela- (2018), we do not use traditional left-to-right or tionship between two sentences, which is not di- right-to-left language models to pre-train BERT. rectly captured by language modeling. In order Instead, we pre-train BERT using two unsuper- to train a model that understands sentence rela- vised tasks, described in this section. This step tionships, we pre-train for a binarized next sen- ispresentedintheleftpartofFigure1. tence prediction task that can be trivially gener- Task #1: Masked LM Intuitively, it is reason- ated from any monolingual corpus. Specifically,"
+        },
+        {
+          "chunk_id": "83da70975a9a",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 3,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "able to believe that a deep bidirectional model is whenchoosingthesentences A and B foreachpre- strictly more powerful than either a left-to-right training example, 50% of the time B is the actual model or the shallow concatenation of a left-to- next sentence that follows A (labeled as IsNext ), right and a right-to-left model. Unfortunately, and 50% of the time it is a random sentence from standardconditionallanguagemodelscanonlybe the corpus (labeled as NotNext ). As we show trained left-to-right or right-to-left, since bidirec- in Figure 1, C is used for next sentence predic- tional conditioning would allow each word to in- tion (NSP). 5 Despite its simplicity, we demon- directly “see itself”, and the model could trivially strate in Section 5.1 that pre-training towards this predictthetargetwordinamulti-layeredcontext. task is very beneficial to both QA and NLI. 6"
+        },
+        {
+          "chunk_id": "95ab60b0e6e1",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 3,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "formerisoftenreferredtoasa“Transformerencoder”while 5 Thefinalmodelachieves97%-98%accuracyonNSP. theleft-context-onlyversionisreferredtoasa“Transformer 6 Thevector C isnotameaningfulsentencerepresentation decoder”sinceitcanbeusedfortextgeneration. withoutfine-tuning,sinceitwastrainedwithNSP."
+        },
+        {
+          "chunk_id": "4a5a3aa8737f",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "Input my dog is cute [SEP] he likes play ing [SEP] [CLS] ##"
+        },
+        {
+          "chunk_id": "0767dfa98666",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "Token E E E E E E E E E E E Embeddings [CLS] my dog is cute [SEP] he likes play ## ing [SEP]"
+        },
+        {
+          "chunk_id": "03fdc6bc2d9e",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "Segment E E E E E E E E E E E Embeddings A A A A A A B B B B B"
+        },
+        {
+          "chunk_id": "d8873869c9b5",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "Position E E E E E E E E E E E Embeddings 0 1 2 3 4 5 6 7 8 9 10"
+        },
+        {
+          "chunk_id": "ce6f13dd0207",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "Figure2: BERTinputrepresentation. Theinputembeddingsarethesumofthetokenembeddings,thesegmenta- tionembeddingsandthepositionembeddings."
+        },
+        {
+          "chunk_id": "c935c4d06726",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Pre-trainingBERT Many important downstream tasks such as Ques-",
+          "page": 4,
+          "order": 12,
+          "chunk_type": "paragraph",
+          "text": "The NSP task is closely related to representation- (4) a degenerate text- ∅ pair in text classification learningobjectivesusedinJerniteetal.(2017)and orsequencetagging. Attheoutput,thetokenrep- Logeswaran and Lee (2018). However, in prior resentationsarefedintoanoutputlayerfortoken- work,onlysentenceembeddingsaretransferredto level tasks, such as sequence tagging or question down-stream tasks, where BERT transfers all pa- answering, and the [CLS] representation is fed rameterstoinitializeend-taskmodelparameters. into an output layer for classification, such as en- tailmentorsentimentanalysis. Pre-training data The pre-training procedure Compared to pre-training, fine-tuning is rela- largely follows the existing literature on language tively inexpensive. All of the results in the pa- modelpre-training. Forthepre-trainingcorpuswe per can be replicated in at most 1 hour on a sin- use the BooksCorpus (800M words) (Zhu et al., gleCloudTPU,orafewhoursonaGPU,starting 2015) and English Wikipedia (2,500M words). from the exact same pre-trained model. 7 We de- For Wikipedia we extract only the text passages scribe the task-specific details in the correspond- and ignore lists, tables, and headers. It is criti- ing subsections of Section 4. More details can be cal to use a document-level corpus rather than a foundinAppendixA.5. shuffled sentence-level corpus such as the Billion WordBenchmark(Chelbaetal.,2013)inorderto 4 Experiments extractlongcontiguoussequences. In this section, we present BERT fine-tuning re-"
+        },
+        {
+          "chunk_id": "203d4fa0080b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Inallcaseswesetthefeed-Forward/Filtersizetobe 4 H ,",
+          "subsection": "Fine-tuningBERT sultson11NLPtasks.",
+          "page": 4,
+          "order": 13,
+          "chunk_type": "paragraph",
+          "text": "Fine-tuning is straightforward since the self- 4.1 GLUE attention mechanism in the Transformer al- The General Language Understanding Evaluation lows BERT to model many downstream tasks— (GLUE) benchmark (Wang et al., 2018a) is a col- whether they involve single text or text pairs—by lection of diverse natural language understanding swapping out the appropriate inputs and outputs. tasks. DetaileddescriptionsofGLUEdatasetsare For applications involving text pairs, a common includedinAppendixB.1. pattern is to independently encode text pairs be- To fine-tune on GLUE, we represent the input fore applying bidirectional cross attention, such sequence (for single sentence or sentence pairs) as Parikh et al. (2016); Seo et al. (2017). BERT as described in Section 3, and use the final hid- insteadusestheself-attentionmechanismtounify den vector C ∈ R H corresponding to the first these two stages, as encoding a concatenated text input token ( [CLS] ) as the aggregate representa- pair with self-attention effectively includes bidi- tion. The only new parameters introduced during rectional crossattentionbetweentwosentences. fine-tuning are classification layer weights W ∈ For each task, we simply plug in the task- R K × H ,where K isthenumberoflabels. Wecom- specific inputs and outputs into BERT and fine- pute a standard classification loss with C and W , tune all the parameters end-to-end. At the in- i.e., log(softmax( CW T )) . put, sentence A and sentence B from pre-training"
+        }
+      ]
+    },
+    {
+      "name": "Forexample,Thebertsquadmodelcanbetrainedin",
+      "raw_heading": "7 Forexample,theBERTSQuADmodelcanbetrainedin",
+      "start_page": 4,
+      "end_page": 5,
+      "chunks": [
+        {
+          "chunk_id": "0e6e41f6d566",
+          "paper_id": "1784da4bc4a7",
+          "section": "Forexample,Thebertsquadmodelcanbetrainedin",
+          "subsection": null,
+          "page": 4,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "are analogous to (1) sentence pairs in paraphras- around30minutesonasingleCloudTPUtoachieveaDev ing,(2)hypothesis-premisepairsinentailment,(3) F1scoreof91.0%. question-passagepairsinquestionanswering,and 8 See(10)in https://gluebenchmark.com/faq ."
+        },
+        {
+          "chunk_id": "a3124a7a5924",
+          "paper_id": "1784da4bc4a7",
+          "section": "Forexample,Thebertsquadmodelcanbetrainedin",
+          "subsection": null,
+          "page": 5,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "System MNLI-(m/mm) QQP QNLI SST-2 CoLA STS-B MRPC RTE Average 392k 363k 108k 67k 8.5k 5.7k 3.5k 2.5k - Pre-OpenAISOTA 80.6/80.1 66.1 82.3 93.2 35.0 81.0 86.0 61.7 74.0 BiLSTM+ELMo+Attn 76.4/76.1 64.8 79.8 90.4 36.0 73.3 84.9 56.8 71.0 OpenAIGPT 82.1/81.4 70.3 87.4 91.3 45.4 80.0 82.3 56.0 75.1 BERT 84.6/83.4 71.2 90.5 93.5 52.1 85.8 88.9 66.4 79.6 BASE BERT 86.7/85.9 72.1 92.7 94.9 60.5 86.5 89.3 70.1 82.1 LARGE"
+        },
+        {
+          "chunk_id": "e59c565af7da",
+          "paper_id": "1784da4bc4a7",
+          "section": "Forexample,Thebertsquadmodelcanbetrainedin",
+          "subsection": null,
+          "page": 5,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "Table1: GLUETestresults, scoredbytheevaluationserver( https://gluebenchmark.com/leaderboard ). Thenumberbeloweachtaskdenotesthenumberoftrainingexamples. The“Average”columnisslightlydifferent thantheofficialGLUEscore,sinceweexcludetheproblematicWNLIset. 8 BERTandOpenAIGPTaresingle- model,singletask. F1scoresarereportedforQQPandMRPC,SpearmancorrelationsarereportedforSTS-B,and accuracyscoresarereportedfortheothertasks. WeexcludeentriesthatuseBERTasoneoftheircomponents."
+        },
+        {
+          "chunk_id": "b691611e9a2f",
+          "paper_id": "1784da4bc4a7",
+          "section": "Forexample,Thebertsquadmodelcanbetrainedin",
+          "subsection": null,
+          "page": 5,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "We use a batch size of 32 and fine-tune for 3 Wikipedia containing the answer, the task is to epochsoverthedataforallGLUEtasks. Foreach predicttheanswertextspaninthepassage. task,weselectedthebestfine-tuninglearningrate As shown in Figure 1, in the question answer- (among5e-5,4e-5,3e-5,and2e-5)ontheDevset. ing task, we represent the input question and pas- Additionally,forBERT wefoundthatfine- sage as a single packed sequence, with the ques- LARGE tuning was sometimes unstable on small datasets, tionusingthe A embeddingandthepassageusing soweranseveralrandomrestartsandselectedthe the B embedding. We only introduce a start vec- best model on the Dev set. With random restarts, tor S ∈ R H and an end vector E ∈ R H during we use the same pre-trained checkpoint but per- fine-tuning. The probability of word i being the form different fine-tuning data shuffling and clas- startoftheanswerspaniscomputedasadotprod- sifierlayerinitialization. 9 uct between T and S followed by a softmax over i Results are presented in Table 1. Both e S · Ti all of the words in the paragraph: P = . i (cid:80) S · Tj e BERT and BERT outperform all sys- j BASE LARGE The analogous formula is used for the end of the temsonalltasksbyasubstantialmargin,obtaining answer span. The score of a candidate span from 4.5% and 7.0% respective average accuracy im- position i toposition j isdefinedas S · T + E · T , i j provementoverthepriorstateoftheart. Notethat and the maximum scoring span where j ≥ i is BERT and OpenAI GPT are nearly identical BASE used as a prediction. The training objective is the in terms of model architecture apart from the at- sum of the log-likelihoods of the correct start and tention masking. For the largest and most widely end positions. We fine-tune for 3 epochs with a reportedGLUEtask,MNLI,BERTobtainsa4.6% learningrateof5e-5andabatchsizeof32. absolute accuracy improvement. On the official Table 2 shows top leaderboard entries as well GLUEleaderboard 10 ,BERT obtainsascore LARGE as results from top published systems (Seo et al., of80.5,comparedtoOpenAIGPT,whichobtains 2017; Clark and Gardner, 2018; Peters et al., 72.8asofthedateofwriting. 2018a; Hu et al., 2018). The top results from the We find that BERT significantly outper- LARGE SQuADleaderboarddonothaveup-to-datepublic formsBERT acrossalltasks,especiallythose BASE 11 systemdescriptionsavailable, andareallowedto with very little training data. The effect of model use any public data when training their systems. sizeisexploredmorethoroughlyinSection5.2. We therefore use modest data augmentation in oursystembyfirstfine-tuningonTriviaQA(Joshi"
+        },
+        {
+          "chunk_id": "bec990a56401",
+          "paper_id": "1784da4bc4a7",
+          "section": "Forexample,Thebertsquadmodelcanbetrainedin",
+          "subsection": "SQuADv1.1",
+          "page": 5,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "etal.,2017)beforfine-tuningonSQuAD. The Stanford Question Answering Dataset Ourbestperformingsystemoutperformsthetop (SQuAD v1.1) is a collection of 100k crowd- leaderboardsystemby+1.5F1inensemblingand sourced question/answer pairs (Rajpurkar et al., +1.3 F1 as a single system. In fact, our single 2016). Given a question and a passage from BERT model outperforms the top ensemble sys- tem in terms of F1 score. Without TriviaQA fine-"
+        }
+      ]
+    },
+    {
+      "name": "Thegluedatasetdistributiondoesnotincludethetest",
+      "raw_heading": "9 TheGLUEdatasetdistributiondoesnotincludetheTest",
+      "start_page": 5,
+      "end_page": 6,
+      "chunks": [
+        {
+          "chunk_id": "5ed9503a052c",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": null,
+          "page": 5,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "labels, and we only made a single GLUE evaluation server submissionforeachofBERT andBERT . 11 QANet is described in Yu et al. (2018), but the system BASE LARGE 10 https://gluebenchmark.com/leaderboard hasimprovedsubstantiallyafterpublication."
+        },
+        {
+          "chunk_id": "fbab511e337c",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": null,
+          "page": 6,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "System Dev Test System Dev Test EM F1 EM F1 ESIM+GloVe 51.9 52.7 TopLeaderboardSystems(Dec10th,2018) ESIM+ELMo 59.1 59.2 Human - - 82.3 91.2 OpenAIGPT - 78.0 #1Ensemble-nlnet - - 86.0 91.7 BERT 81.6 - #2Ensemble-QANet - - 84.5 90.5 BASE BERT 86.6 86.3 LARGE Published Human(expert) † - 85.0 BiDAF+ELMo(Single) - 85.6 - 85.8 Human(5annotations) † - 88.0 R.M.Reader(Ensemble) 81.2 87.9 82.3 88.5"
+        },
+        {
+          "chunk_id": "3b65f0eab00d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": null,
+          "page": 6,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "Ours Table4: SWAGDevandTestaccuracies. † Humanper- BERT (Single) 80.8 88.5 - - BASE formanceismeasuredwith100samples,asreportedin BERT (Single) 84.1 90.9 - - LARGE BERT (Ensemble) 85.8 91.8 - - theSWAGpaper. LARGE BERT (Sgl.+TriviaQA) 84.2 91.1 85.1 91.8 LARGE BERT (Ens.+TriviaQA) 86.2 92.2 87.4 93.2 LARGE"
+        },
+        {
+          "chunk_id": "92dc7206f405",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": null,
+          "page": 6,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "s ˆ = max S · T + E · T . We predict a non-null i,j j ≥ i i j Table 2: SQuAD 1.1 results. The BERT ensemble answer when s ˆ > s + τ , where the thresh- i,j null is 7x systems which use different pre-training check- old τ is selected on the dev set to maximize F1. pointsandfine-tuningseeds. We did not use TriviaQA data for this model. We fine-tunedfor2epochswithalearningrateof5e-5 System Dev Test andabatchsizeof48. EM F1 EM F1 The results compared to prior leaderboard en- TopLeaderboardSystems(Dec10th,2018) Human 86.3 89.0 86.9 89.5 tries and top published work (Sun et al., 2018; #1Single-MIR-MRC(F-Net) - - 74.8 78.0 Wangetal.,2018b)areshowninTable3,exclud- #2Single-nlnet - - 74.2 77.1 ing systems that use BERT as one of their com- Published ponents. Weobservea+5.1F1improvementover unet(Ensemble) - - 71.4 74.9 SLQA+(Single) - 71.4 74.4 thepreviousbestsystem."
+        },
+        {
+          "chunk_id": "ac149e241569",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": null,
+          "page": 6,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "Ours"
+        },
+        {
+          "chunk_id": "76fd90e766b1",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": "SWAG",
+          "page": 6,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "BERT (Single) 78.7 81.9 80.0 83.1 LARGE The Situations With Adversarial Generations Table 3: SQuAD 2.0 results. We exclude entries that (SWAG)datasetcontains113ksentence-paircom- useBERTasoneoftheircomponents. pletionexamplesthatevaluategroundedcommon-"
+        },
+        {
+          "chunk_id": "c11eb76b2c8d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": "SWAG",
+          "page": 6,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "senseinference(Zellersetal.,2018). Givenasen- tence,thetaskistochoosethemostplausiblecon- tuning data, we only lose 0.1-0.4 F1, still outper- tinuationamongfourchoices. formingallexistingsystemsbyawidemargin. 12 When fine-tuning on the SWAG dataset, we"
+        },
+        {
+          "chunk_id": "aa6b25c8c6b4",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": "SQuADv2.0 construct four input sequences, each containing",
+          "page": 6,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "the concatenation of the given sentence (sentence The SQuAD 2.0 task extends the SQuAD 1.1 A ) and a possible continuation (sentence B ). The problem definition by allowing for the possibility only task-specific parameters introduced is a vec- that no short answer exists in the provided para- torwhosedotproductwiththe [CLS] tokenrep- graph,makingtheproblemmorerealistic. resentation C denotes a score for each choice WeuseasimpleapproachtoextendtheSQuAD whichisnormalizedwithasoftmaxlayer. v1.1 BERT model for this task. We treat ques- We fine-tune the model for 3 epochs with a tions that do not have an answer as having an an- learning rate of 2e-5 and a batch size of 16. Re- swer span with start and end at the [CLS] to- sults are presented in Table 4. BERT out- LARGE ken. The probability space for the start and end performs the authors’ baseline ESIM+ELMo sys- answer span positions is extended to include the temby+27.1%andOpenAIGPTby8.3%. position of the [CLS] token. For prediction, we comparethescoreoftheno-answerspan: s = null 5 AblationStudies S · C + E · C tothescoreofthebestnon-nullspan"
+        },
+        {
+          "chunk_id": "81838049609e",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thegluedatasetdistributiondoesnotincludethetest",
+          "subsection": "SQuADv2.0 construct four input sequences, each containing",
+          "page": 6,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "In this section, we perform ablation experiments"
+        }
+      ]
+    },
+    {
+      "name": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+      "raw_heading": "12 TheTriviaQAdataweusedconsistsofparagraphsfrom",
+      "start_page": 6,
+      "end_page": 8,
+      "chunks": [
+        {
+          "chunk_id": "848325d97717",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": null,
+          "page": 6,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "overanumberoffacetsofBERTinordertobetter TriviaQA-Wikiformedofthefirst400tokensindocuments, thatcontainatleastoneoftheprovidedpossibleanswers. understand their relative importance. Additional"
+        },
+        {
+          "chunk_id": "5e5d19d1d67b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": null,
+          "page": 7,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "DevSet results are still far worse than those of the pre- Tasks MNLI-m QNLI MRPC SST-2 SQuAD trained bidirectional models. The BiLSTM hurts (Acc) (Acc) (Acc) (Acc) (F1) performanceontheGLUEtasks. BERT 84.4 88.4 86.7 92.7 88.5 BASE We recognize that it would also be possible to NoNSP 83.9 84.9 86.5 92.6 87.9 LTR&NoNSP 82.1 84.3 77.5 92.1 77.8 trainseparateLTRandRTLmodelsandrepresent +BiLSTM 82.1 84.1 75.7 91.6 84.9 each token as the concatenation of the two mod- els, as ELMo does. However: (a) this is twice as Table5: Ablationoverthepre-trainingtasksusingthe expensive as a single bidirectional model; (b) this BERT architecture. “No NSP” is trained without BASE is non-intuitive for tasks like QA, since the RTL thenextsentencepredictiontask. “LTR&NoNSP”is trainedasaleft-to-rightLMwithoutthenextsentence model would not be able to condition the answer prediction,likeOpenAIGPT.“+BiLSTM”addsaran- onthequestion; (c)thisitisstrictlylesspowerful domly initialized BiLSTM on top of the “LTR + No than a deep bidirectional model, since it can use NSP”modelduringfine-tuning. bothleftandrightcontextateverylayer."
+        },
+        {
+          "chunk_id": "b7b66650f3df",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofModelSize",
+          "page": 7,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "ablationstudiescanbefoundinAppendixC."
+        },
+        {
+          "chunk_id": "a3783dbe1132",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofModelSize",
+          "page": 7,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Inthissection,weexploretheeffectofmodelsize"
+        },
+        {
+          "chunk_id": "1171d2066319",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 7,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "ofBERTmodelswithadifferingnumberoflayers, We demonstrate the importance of the deep bidi- hiddenunits,andattentionheads,whileotherwise rectionality of BERT by evaluating two pre- using the same hyperparameters and training pro- training objectives using exactly the same pre- cedureasdescribedpreviously. training data, fine-tuning scheme, and hyperpa- Results on selected GLUE tasks are shown in rametersasBERT : BASE Table 6. In this table, we report the average Dev No NSP : A bidirectional model which is trained Setaccuracyfrom5randomrestartsoffine-tuning."
+        },
+        {
+          "chunk_id": "410817bbaaca",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 7,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "using the “masked LM” (MLM) but without the We can see that larger models lead to a strict ac- “nextsentenceprediction”(NSP)task. curacyimprovementacrossallfourdatasets, even LTR&NoNSP :Aleft-context-onlymodelwhich for MRPC which only has 3,600 labeled train-"
+        },
+        {
+          "chunk_id": "4c68cfaeb2c0",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 7,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "is trained using a standard Left-to-Right (LTR) ing examples, and is substantially different from LM,ratherthananMLM.Theleft-onlyconstraint the pre-training tasks. It is also perhaps surpris- wasalsoappliedatfine-tuning,becauseremoving ing that we are able to achieve such significant it introduced a pre-train/fine-tune mismatch that improvements on top of models which are al- degraded downstream performance. Additionally, readyquitelargerelativetotheexistingliterature. this model was pre-trained without the NSP task. For example, the largest Transformer explored in This is directly comparable to OpenAI GPT, but Vaswani et al. (2017) is (L=6, H=1024, A=16) using our larger training dataset, our input repre- with 100M parameters for the encoder, and the sentation,andourfine-tuningscheme. largestTransformerwehavefoundintheliterature"
+        },
+        {
+          "chunk_id": "2ab964120008",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 7,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "WefirstexaminetheimpactbroughtbytheNSP is (L=64, H=512, A=2) with 235M parameters task. In Table 5, we show that removing NSP (Al-Rfou et al., 2018). By contrast, BERT BASE hurts performance significantly on QNLI, MNLI, contains 110M parameters and BERT con- LARGE and SQuAD 1.1. Next, we evaluate the impact tains340Mparameters. of training bidirectional representations by com- It has long been known that increasing the paring “No NSP” to “LTR & No NSP”. The LTR model size will lead to continual improvements modelperformsworsethantheMLMmodelonall on large-scale tasks such as machine translation tasks,withlargedropsonMRPCandSQuAD. and language modeling, which is demonstrated"
+        },
+        {
+          "chunk_id": "9f006571b08a",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 7,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "For SQuAD it is intuitively clear that a LTR by the LM perplexity of held-out training data model will perform poorly at token predictions, shown in Table 6. However, we believe that since the token-level hidden states have no right- this is the first work to demonstrate convinc- side context. In order to make a good faith at- ingly that scaling to extreme model sizes also tempt at strengthening the LTR system, we added leads to large improvements on very small scale arandomlyinitializedBiLSTMontop. Thisdoes tasks, provided that the model has been suffi- significantly improve results on SQuAD, but the cientlypre-trained. Petersetal.(2018b)presented"
+        },
+        {
+          "chunk_id": "86f6aecc3f2e",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "EffectofPre-trainingTasks onfine-tuningtaskaccuracy. Wetrainedanumber",
+          "page": 8,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "mixed results on the downstream task impact of System DevF1 TestF1 increasing the pre-trained bi-LM size from two ELMo(Petersetal.,2018a) 95.7 92.2 to four layers and Melamud et al. (2016) men- CVT(Clarketal.,2018) - 92.6 CSE(Akbiketal.,2018) - 93.1 tioned in passing that increasing hidden dimen- sion size from 200 to 600 helped, but increasing Fine-tuningapproach BERT 96.6 92.8 further to 1,000 did not bring further improve- LARGE BERT 96.4 92.4 BASE ments. Both of these prior works used a feature- Feature-basedapproach(BERT ) BASE based approach — we hypothesize that when the Embeddings 91.0 - model is fine-tuned directly on the downstream Second-to-LastHidden 95.6 - LastHidden 94.9 - tasks and uses only a very small number of ran- WeightedSumLastFourHidden 95.9 - domly initialized additional parameters, the task- ConcatLastFourHidden 96.1 - specific models can benefit from the larger, more WeightedSumAll12Layers 95.5 - expressive pre-trained representations even when Table 7: CoNLL-2003 Named Entity Recognition re- downstreamtaskdataisverysmall. sults. Hyperparameters were selected using the Dev set.ThereportedDevandTestscoresareaveragedover"
+        },
+        {
+          "chunk_id": "ada23ea0e48f",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "Feature-basedApproachwithBERT",
+          "page": 8,
+          "order": 10,
+          "chunk_type": "paragraph",
+          "text": "5randomrestartsusingthosehyperparameters. AlloftheBERTresultspresentedsofarhaveused the fine-tuning approach, where a simple classifi- cationlayerisaddedtothepre-trainedmodel,and layer in the output. We use the representation of all parameters are jointly fine-tuned on a down- the first sub-token as the input to the token-level streamtask. However,thefeature-basedapproach, classifierovertheNERlabelset. where fixed features are extracted from the pre- Toablatethefine-tuningapproach,weapplythe trained model, has certain advantages. First, not feature-based approach by extracting the activa- all tasks can be easily represented by a Trans- tions from one or more layers without fine-tuning formerencoderarchitecture,andthereforerequire any parameters of BERT. These contextual em- a task-specific model architecture to be added. beddings are used as input to a randomly initial- Second, there are major computational benefits ized two-layer 768-dimensional BiLSTM before topre-computeanexpensiverepresentationofthe theclassificationlayer. trainingdataonceandthenrunmanyexperiments Results are presented in Table 7. BERT withcheapermodelsontopofthisrepresentation. LARGE performscompetitivelywithstate-of-the-artmeth- Inthissection,wecomparethetwoapproaches ods. Thebestperformingmethodconcatenatesthe by applying BERT to the CoNLL-2003 Named tokenrepresentationsfromthetopfourhiddenlay- Entity Recognition (NER) task (Tjong Kim Sang ers of the pre-trained Transformer, which is only andDeMeulder,2003). IntheinputtoBERT,we"
+        },
+        {
+          "chunk_id": "e2c35438d1d5",
+          "paper_id": "1784da4bc4a7",
+          "section": "Thetriviaqadataweusedconsistsofparagraphsfrom",
+          "subsection": "F1 behind fine-tuning the entire model. This",
+          "page": 8,
+          "order": 11,
+          "chunk_type": "paragraph",
+          "text": "use a case-preserving WordPiece model, and we demonstratesthatBERTiseffectiveforbothfine- include the maximal document context provided tuningandfeature-basedapproaches. by the data. Following standard practice, we for- mulatethisasataggingtaskbutdonotuseaCRF"
+        }
+      ]
+    },
+    {
+      "name": "Conclusion",
+      "raw_heading": "6 Conclusion",
+      "start_page": 8,
+      "end_page": 8,
+      "chunks": [
+        {
+          "chunk_id": "e53f7299f6ec",
+          "paper_id": "1784da4bc4a7",
+          "section": "Conclusion",
+          "subsection": null,
+          "page": 8,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Hyperparams DevSetAccuracy Recent empirical improvements due to transfer #L #H #A LM(ppl) MNLI-m MRPC SST-2 learningwithlanguagemodelshavedemonstrated"
+        }
+      ]
+    },
+    {
+      "name": "768 12 5.84 77.9 79.8 88.4",
+      "raw_heading": "3 768 12 5.84 77.9 79.8 88.4",
+      "start_page": 8,
+      "end_page": 8,
+      "chunks": [
+        {
+          "chunk_id": "ef6d051adff5",
+          "paper_id": "1784da4bc4a7",
+          "section": "768 12 5.84 77.9 79.8 88.4",
+          "subsection": null,
+          "page": 8,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "6 768 3 5.24 80.6 82.2 90.7 that rich, unsupervised pre-training is an integral 6 768 12 4.68 81.9 84.8 91.3 part of many language understanding systems. In"
+        }
+      ]
+    },
+    {
+      "name": "768 12 3.99 84.4 86.7 92.9",
+      "raw_heading": "12 768 12 3.99 84.4 86.7 92.9",
+      "start_page": 8,
+      "end_page": 8,
+      "chunks": [
+        {
+          "chunk_id": "65c10f64d176",
+          "paper_id": "1784da4bc4a7",
+          "section": "768 12 3.99 84.4 86.7 92.9",
+          "subsection": null,
+          "page": 8,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "particular, these results enable even low-resource"
+        }
+      ]
+    },
+    {
+      "name": "1024 16 3.54 85.7 86.9 93.3",
+      "raw_heading": "12 1024 16 3.54 85.7 86.9 93.3",
+      "start_page": 8,
+      "end_page": 8,
+      "chunks": []
+    },
+    {
+      "name": "1024 16 3.23 86.6 87.8 93.7 Taskstobenefitfromdeepunidirectionalarchitec-",
+      "raw_heading": "24 1024 16 3.23 86.6 87.8 93.7 taskstobenefitfromdeepunidirectionalarchitec-",
+      "start_page": 8,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "c87220f73841",
+          "paper_id": "1784da4bc4a7",
+          "section": "1024 16 3.23 86.6 87.8 93.7 Taskstobenefitfromdeepunidirectionalarchitec-",
+          "subsection": null,
+          "page": 8,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "tures. Our major contribution is further general-"
+        },
+        {
+          "chunk_id": "8896064f7df1",
+          "paper_id": "1784da4bc4a7",
+          "section": "1024 16 3.23 86.6 87.8 93.7 Taskstobenefitfromdeepunidirectionalarchitec-",
+          "subsection": null,
+          "page": 8,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Table 6: Ablation over BERT model size. #L = the izingthesefindingstodeep bidirectional architec- numberoflayers;#H=hiddensize;#A=numberofat- tures,allowingthesamepre-trainedmodeltosuc- tentionheads.“LM(ppl)”isthemaskedLMperplexity cessfullytackleabroadsetofNLPtasks. ofheld-outtrainingdata."
+        },
+        {
+          "chunk_id": "8f1c6db49cbb",
+          "paper_id": "1784da4bc4a7",
+          "section": "1024 16 3.23 86.6 87.8 93.7 Taskstobenefitfromdeepunidirectionalarchitec-",
+          "subsection": null,
+          "page": 9,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "References KevinClark,Minh-ThangLuong,ChristopherDMan- ning, and Quoc Le. 2018. Semi-supervised se- Alan Akbik, Duncan Blythe, and Roland Vollgraf. quence modeling with cross-view training. In Pro- 2018. Contextual string embeddings for sequence ceedingsofthe2018ConferenceonEmpiricalMeth- labeling. In Proceedings of the 27th International ods in Natural Language Processing , pages 1914– Conference on Computational Linguistics , pages 1925. 1638–1649. Ronan Collobert and Jason Weston. 2008. A unified RamiAl-Rfou, DokookChoe, NoahConstant, Mandy architecture for natural language processing: Deep Guo, and Llion Jones. 2018. Character-level lan- neural networks with multitask learning. In Pro- guage modeling with deeper self-attention. arXiv ceedings of the 25th international conference on preprintarXiv:1808.04444 . Machinelearning ,pages160–167.ACM."
+        },
+        {
+          "chunk_id": "415fb0d5bfff",
+          "paper_id": "1784da4bc4a7",
+          "section": "1024 16 3.23 86.6 87.8 93.7 Taskstobenefitfromdeepunidirectionalarchitec-",
+          "subsection": null,
+          "page": 9,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "AlexisConneau,DouweKiela,HolgerSchwenk,Lo¨ıc RieKubotaAndoandTongZhang.2005. Aframework Barrault, and Antoine Bordes. 2017. Supervised forlearningpredictivestructuresfrommultipletasks learning of universal sentence representations from and unlabeled data. Journal of Machine Learning natural language inference data. In Proceedings of Research ,6(Nov):1817–1853. the2017ConferenceonEmpiricalMethodsinNat- ural Language Processing , pages 670–680, Copen- Luisa Bentivogli, Bernardo Magnini, Ido Dagan, hagen, Denmark. Association for Computational Hoa Trang Dang, and Danilo Giampiccolo. 2009. Linguistics. The fifth PASCAL recognizing textual entailment challenge. In TAC .NIST. AndrewMDaiandQuocVLe.2015. Semi-supervised sequence learning. In Advances in neural informa- John Blitzer, Ryan McDonald, and Fernando Pereira. tionprocessingsystems ,pages3079–3087."
+        }
+      ]
+    },
+    {
+      "name": "Domainadaptationwithstructuralcorrespon-",
+      "raw_heading": "2006. Domainadaptationwithstructuralcorrespon-",
+      "start_page": 9,
+      "end_page": 9,
+      "chunks": [
+        {
+          "chunk_id": "cb4211925239",
+          "paper_id": "1784da4bc4a7",
+          "section": "Domainadaptationwithstructuralcorrespon-",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "dencelearning. In Proceedingsofthe2006confer- J.Deng,W.Dong,R.Socher,L.-J.Li,K.Li,andL.Fei- enceonempiricalmethodsinnaturallanguagepro- Fei. 2009. ImageNet: A Large-Scale Hierarchical cessing , pages 120–128. Association for Computa- ImageDatabase. In CVPR09 . tionalLinguistics."
+        },
+        {
+          "chunk_id": "377f3eff8675",
+          "paper_id": "1784da4bc4a7",
+          "section": "Domainadaptationwithstructuralcorrespon-",
+          "subsection": null,
+          "page": 9,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "WilliamBDolanandChrisBrockett.2005. Automati- SamuelR.Bowman,GaborAngeli,ChristopherPotts, callyconstructingacorpusofsententialparaphrases. and Christopher D. Manning. 2015. A large anno- In ProceedingsoftheThirdInternationalWorkshop tatedcorpusforlearningnaturallanguageinference. onParaphrasing(IWP2005) . In EMNLP .AssociationforComputationalLinguis- tics. William Fedus, Ian Goodfellow, and Andrew M Dai."
+        }
+      ]
+    },
+    {
+      "name": "Maskgan: Bettertextgenerationviafillingin",
+      "raw_heading": "2018. Maskgan: Bettertextgenerationviafillingin",
+      "start_page": 9,
+      "end_page": 10,
+      "chunks": [
+        {
+          "chunk_id": "1c1ae25ca820",
+          "paper_id": "1784da4bc4a7",
+          "section": "Maskgan: Bettertextgenerationviafillingin",
+          "subsection": null,
+          "page": 9,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Peter F Brown, Peter V Desouza, Robert L Mercer, the . arXivpreprintarXiv:1801.07736 . Vincent J Della Pietra, and Jenifer C Lai. 1992. Class-based n-gram models of natural language. Dan Hendrycks and Kevin Gimpel. 2016. Bridging Computationallinguistics ,18(4):467–479. nonlinearitiesandstochasticregularizerswithgaus- sianerrorlinearunits. CoRR ,abs/1606.08415."
+        },
+        {
+          "chunk_id": "d674703d40a1",
+          "paper_id": "1784da4bc4a7",
+          "section": "Maskgan: Bettertextgenerationviafillingin",
+          "subsection": null,
+          "page": 9,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Daniel Cer, Mona Diab, Eneko Agirre, Inigo Lopez- FelixHill,KyunghyunCho,andAnnaKorhonen.2016. Gazpio, and Lucia Specia. 2017. Semeval-2017 Learning distributed representations of sentences task1: Semantictextualsimilaritymultilingualand from unlabelled data. In Proceedings of the 2016 crosslingual focused evaluation. In Proceedings Conference of the North American Chapter of the of the 11th International Workshop on Semantic AssociationforComputationalLinguistics: Human Evaluation (SemEval-2017) , pages 1–14, Vancou- Language Technologies . Association for Computa- ver, Canada. Association for Computational Lin- tionalLinguistics. guistics."
+        },
+        {
+          "chunk_id": "6f5e8b4926be",
+          "paper_id": "1784da4bc4a7",
+          "section": "Maskgan: Bettertextgenerationviafillingin",
+          "subsection": null,
+          "page": 9,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "JeremyHowardandSebastianRuder.2018. Universal CiprianChelba,TomasMikolov,MikeSchuster,QiGe, languagemodelfine-tuningfortextclassification. In Thorsten Brants, Phillipp Koehn, and Tony Robin- ACL .AssociationforComputationalLinguistics. son.2013. Onebillionwordbenchmarkformeasur- ingprogressinstatisticallanguagemodeling. arXiv MinghaoHu,YuxingPeng,ZhenHuang,XipengQiu, preprintarXiv:1312.3005 . Furu Wei, and Ming Zhou. 2018. Reinforced mnemonic reader for machine reading comprehen- Z. Chen, H. Zhang, X. Zhang, and L. Zhao. 2018. sion. In IJCAI . Quoraquestionpairs. Yacine Jernite, Samuel R. Bowman, and David Son- Christopher Clark and Matt Gardner. 2018. Simple tag. 2017. Discourse-based objectives for fast un- and effective multi-paragraph reading comprehen- supervisedsentencerepresentationlearning. CoRR , sion. In ACL . abs/1705.00557."
+        },
+        {
+          "chunk_id": "7a7901be28c8",
+          "paper_id": "1784da4bc4a7",
+          "section": "Maskgan: Bettertextgenerationviafillingin",
+          "subsection": null,
+          "page": 10,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Mandar Joshi, Eunsol Choi, Daniel S Weld, and Luke Matthew Peters, Mark Neumann, Luke Zettlemoyer, Zettlemoyer.2017. Triviaqa: Alargescaledistantly and Wen-tau Yih. 2018b. Dissecting contextual supervisedchallengedatasetforreadingcomprehen- wordembeddings: Architectureandrepresentation. sion. In ACL . In Proceedings of the 2018 Conference on Empiri- calMethodsinNaturalLanguageProcessing ,pages Ryan Kiros, Yukun Zhu, Ruslan R Salakhutdinov, 1499–1509. Richard Zemel, Raquel Urtasun, Antonio Torralba, and Sanja Fidler. 2015. Skip-thought vectors. In AlecRadford,KarthikNarasimhan,TimSalimans,and Advancesinneuralinformationprocessingsystems , Ilya Sutskever. 2018. Improving language under- pages3294–3302. standing with unsupervised learning. Technical re- port,OpenAI. Quoc Le and Tomas Mikolov. 2014. Distributed rep- resentations of sentences and documents. In Inter- PranavRajpurkar,JianZhang,KonstantinLopyrev,and national Conference on Machine Learning , pages Percy Liang. 2016. Squad: 100,000+ questions for 1188–1196. machine comprehension of text. In Proceedings of the2016ConferenceonEmpiricalMethodsinNat- Hector J Levesque, Ernest Davis, and Leora Morgen- uralLanguageProcessing ,pages2383–2392. stern. 2011. The winograd schema challenge. In Aaai spring symposium: Logical formalizations of Minjoon Seo, Aniruddha Kembhavi, Ali Farhadi, and commonsensereasoning ,volume46,page47. Hannaneh Hajishirzi. 2017. Bidirectional attention flowformachinecomprehension. In ICLR . Lajanugen Logeswaran and Honglak Lee. 2018. An efficient framework for learning sentence represen- Richard Socher, Alex Perelygin, Jean Wu, Jason tations. In International Conference on Learning Chuang, Christopher D Manning, Andrew Ng, and Representations . Christopher Potts. 2013. Recursive deep models forsemanticcompositionalityoverasentimenttree- BryanMcCann,JamesBradbury,CaimingXiong,and bank. In Proceedings of the 2013 conference on RichardSocher.2017. Learnedintranslation: Con- empirical methods in natural language processing , textualizedwordvectors. In NIPS . pages1631–1642. Oren Melamud, Jacob Goldberger, and Ido Dagan. Fu Sun, Linyang Li, Xipeng Qiu, and Yang Liu."
+        }
+      ]
+    },
+    {
+      "name": "Context2Vec: Learning Generic Context Em-",
+      "raw_heading": "2016. context2vec: Learning generic context em-",
+      "start_page": 10,
+      "end_page": 10,
+      "chunks": []
+    },
+    {
+      "name": "U-Net: Machine Reading Comprehension",
+      "raw_heading": "2018. U-net: Machine reading comprehension",
+      "start_page": 10,
+      "end_page": 10,
+      "chunks": [
+        {
+          "chunk_id": "240d7eb507b1",
+          "paper_id": "1784da4bc4a7",
+          "section": "U-Net: Machine Reading Comprehension",
+          "subsection": null,
+          "page": 10,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "beddingwithbidirectionalLSTM. In CoNLL . with unanswerable questions. arXiv preprint TomasMikolov,IlyaSutskever,KaiChen,GregSCor- arXiv:1810.06638 . rado, and Jeff Dean. 2013. Distributed representa- Wilson L Taylor. 1953. Cloze procedure: A new tionsofwordsandphrasesandtheircompositional- toolformeasuringreadability. JournalismBulletin , ity. In Advances in Neural Information Processing 30(4):415–433. Systems 26 , pages 3111–3119. Curran Associates, Inc. Erik F Tjong Kim Sang and Fien De Meulder."
+        }
+      ]
+    },
+    {
+      "name": "Introduction To The Conll-2003 Shared Task:",
+      "raw_heading": "2003. Introduction to the conll-2003 shared task:",
+      "start_page": 10,
+      "end_page": 11,
+      "chunks": [
+        {
+          "chunk_id": "d4d6f82ac9be",
+          "paper_id": "1784da4bc4a7",
+          "section": "Introduction To The Conll-2003 Shared Task:",
+          "subsection": null,
+          "page": 10,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Andriy Mnih and Geoffrey E Hinton. 2009. A scal- Language-independentnamedentityrecognition. In able hierarchical distributed language model. In CoNLL . D. Koller, D. Schuurmans, Y. Bengio, and L. Bot- tou, editors, Advances in Neural Information Pro- JosephTurian,LevRatinov,andYoshuaBengio.2010. cessing Systems 21 , pages 1081–1088. Curran As- Wordrepresentations: Asimpleandgeneralmethod sociates,Inc. forsemi-supervisedlearning. In Proceedingsofthe Ankur P Parikh, Oscar T ackstr ¨ om, ¨ Dipanjan Das, and 48thAnnualMeetingoftheAssociationforCompu- Jakob Uszkoreit. 2016. A decomposable attention tationalLinguistics ,ACL’10,pages384–394. modelfornaturallanguageinference. In EMNLP . Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Jeffrey Pennington, Richard Socher, and Christo- Uszkoreit, Llion Jones, Aidan N Gomez, Lukasz pher D. Manning. 2014. Glove: Global vectors for Kaiser, and Illia Polosukhin. 2017. Attention is all wordrepresentation. In EmpiricalMethodsinNat- you need. In Advances in Neural Information Pro- ural Language Processing (EMNLP) , pages 1532– cessingSystems ,pages6000–6010. 1543. PascalVincent,HugoLarochelle,YoshuaBengio,and Matthew Peters, Waleed Ammar, Chandra Bhagavat- Pierre-Antoine Manzagol. 2008. Extracting and ula, and Russell Power. 2017. Semi-supervised se- composing robust features with denoising autoen- quencetaggingwithbidirectionallanguagemodels. coders. In Proceedings of the 25th international In ACL . conferenceonMachinelearning ,pages1096–1103. ACM. Matthew Peters, Mark Neumann, Mohit Iyyer, Matt Gardner, Christopher Clark, Kenton Lee, and Luke Alex Wang, Amanpreet Singh, Julian Michael, Fe- Zettlemoyer.2018a. Deepcontextualizedwordrep- lix Hill, Omer Levy, and Samuel Bowman. 2018a. resentations. In NAACL . Glue:Amulti-taskbenchmarkandanalysisplatform"
+        },
+        {
+          "chunk_id": "afcdae8f3a2d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Introduction To The Conll-2003 Shared Task:",
+          "subsection": null,
+          "page": 11,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "fornaturallanguageunderstanding. In Proceedings • Additional details for our experiments are of the 2018 EMNLP Workshop BlackboxNLP: An- presentedinAppendixB;and alyzing and Interpreting Neural Networks for NLP , pages353–355. • Additional ablation studies are presented in AppendixC. Wei Wang, Ming Yan, and Chen Wu. 2018b. Multi- granularity hierarchical attention fusion networks We present additional ablation studies for forreadingcomprehensionandquestionanswering. BERTincluding: In Proceedingsofthe56thAnnualMeetingoftheAs- sociationforComputationalLinguistics(Volume1: – EffectofNumberofTrainingSteps;and Long Papers) . Association for Computational Lin- – Ablation for Different Masking Proce- guistics. dures. AlexWarstadt,AmanpreetSingh,andSamuelRBow- man. 2018. Neural network acceptability judg- A AdditionalDetailsforBERT ments. arXivpreprintarXiv:1805.12471 . A.1 IllustrationofthePre-trainingTasks Adina Williams, Nikita Nangia, and Samuel R Bow- man. 2018. A broad-coverage challenge corpus We provide examples of the pre-training tasks in for sentence understanding through inference. In thefollowing. NAACL . Masked LM and the Masking Procedure As- Yonghui Wu, Mike Schuster, Zhifeng Chen, Quoc V suming the unlabeled sentence is my dog is Le, Mohammad Norouzi, Wolfgang Macherey, hairy ,andduringtherandommaskingprocedure Maxim Krikun, Yuan Cao, Qin Gao, Klaus we chose the 4-th token (which corresponding to Macherey, et al. 2016. Google’s neural ma- chinetranslationsystem: Bridgingthegapbetween hairy ), our masking procedure can be further il- human and machine translation. arXiv preprint lustratedby arXiv:1609.08144 ."
+        },
+        {
+          "chunk_id": "cc02c6ab44e1",
+          "paper_id": "1784da4bc4a7",
+          "section": "Introduction To The Conll-2003 Shared Task:",
+          "subsection": null,
+          "page": 11,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "• 80% of the time: Replace the word with the Jason Yosinski, Jeff Clune, Yoshua Bengio, and Hod [MASK] token, e.g., my dog is hairy → Lipson.2014. Howtransferablearefeaturesindeep neuralnetworks? In Advancesinneuralinformation my dog is [MASK] processingsystems ,pages3320–3328. • 10% of the time: Replace the word with a AdamsWeiYu,DavidDohan,Minh-ThangLuong,Rui randomword,e.g., my dog is hairy → my Zhao,KaiChen,MohammadNorouzi,andQuocV dog is apple Le. 2018. QANet: Combining local convolution with global self-attention for reading comprehen- • 10% of the time: Keep the word un- sion. In ICLR . changed,e.g., my dog is hairy → my dog RowanZellers,YonatanBisk,RoySchwartz,andYejin is hairy . The purpose of this is to bias the Choi.2018. Swag: Alarge-scaleadversarialdataset representation towards the actual observed for grounded commonsense inference. In Proceed- word. ings of the 2018 Conference on Empirical Methods inNaturalLanguageProcessing(EMNLP) . The advantage of this procedure is that the"
+        },
+        {
+          "chunk_id": "8bb084f119d9",
+          "paper_id": "1784da4bc4a7",
+          "section": "Introduction To The Conll-2003 Shared Task:",
+          "subsection": null,
+          "page": 11,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "YukunZhu,RyanKiros,RichZemel,RuslanSalakhut- Transformer encoder does not know which words dinov,RaquelUrtasun,AntonioTorralba,andSanja it will be asked to predict or which have been re- Fidler.2015. Aligningbooksandmovies: Towards placed by random words, so it is forced to keep story-like visual explanations by watching movies a distributional contextual representation of ev- and reading books. In Proceedings of the IEEE international conference on computer vision , pages ery input token. Additionally, because random 19–27. replacement only occurs for 1.5% of all tokens"
+        },
+        {
+          "chunk_id": "0f06a185376d",
+          "paper_id": "1784da4bc4a7",
+          "section": "Introduction To The Conll-2003 Shared Task:",
+          "subsection": null,
+          "page": 11,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "(i.e., 10% of 15%), this does not seem to harm"
+        }
+      ]
+    },
+    {
+      "name": "Appendixfor“Bert:Pre-Trainingof",
+      "raw_heading": "Appendixfor“BERT:Pre-trainingof",
+      "start_page": 11,
+      "end_page": 11,
+      "chunks": [
+        {
+          "chunk_id": "dd2551f9b092",
+          "paper_id": "1784da4bc4a7",
+          "section": "Appendixfor“Bert:Pre-Trainingof",
+          "subsection": null,
+          "page": 11,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "themodel’slanguageunderstandingcapability. In"
+        }
+      ]
+    },
+    {
+      "name": "Deepbidirectionaltransformersfor",
+      "raw_heading": "DeepBidirectionalTransformersfor",
+      "start_page": 11,
+      "end_page": 11,
+      "chunks": [
+        {
+          "chunk_id": "e8b444ed760b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Deepbidirectionaltransformersfor",
+          "subsection": null,
+          "page": 11,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Section C.2, we evaluate the impact this proce-"
+        }
+      ]
+    },
+    {
+      "name": "Languageunderstanding”",
+      "raw_heading": "LanguageUnderstanding”",
+      "start_page": 11,
+      "end_page": 12,
+      "chunks": [
+        {
+          "chunk_id": "73e0c17d7ec4",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 11,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "dure."
+        },
+        {
+          "chunk_id": "e92a255943f4",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 11,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Comparedtostandardlangaugemodeltraining, Weorganizetheappendixintothreesections: the maskedLM onlymake predictions on15% of • Additional implementation details for BERT tokens in each batch, which suggests that more arepresentedinAppendixA; pre-training steps may be required for the model"
+        },
+        {
+          "chunk_id": "44fcb6bc4376",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 12,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "BERT (Ours) OpenAI GPT ELMo"
+        },
+        {
+          "chunk_id": "c6014258e89f",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 12,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "T T ... T T T ... T T T ... T 1 2 N 1 2 N 1 2 N"
+        },
+        {
+          "chunk_id": "51155df2ba61",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 12,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "Trm Trm ... Trm Trm Trm ... Trm Lstm Lstm ... Lstm Lstm Lstm Lstm ..."
+        },
+        {
+          "chunk_id": "bf408ff7b277",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 12,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "Trm Trm ... Trm Trm Trm ... Trm Lstm Lstm ... Lstm Lstm Lstm ... Lstm"
+        },
+        {
+          "chunk_id": "a55b28efca99",
+          "paper_id": "1784da4bc4a7",
+          "section": "Languageunderstanding”",
+          "subsection": null,
+          "page": 12,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "E E ... E E E ... E ... 1 2 N 1 2 N E E E"
+        }
+      ]
+    },
+    {
+      "name": "2 N",
+      "raw_heading": "1 2 N",
+      "start_page": 12,
+      "end_page": 12,
+      "chunks": [
+        {
+          "chunk_id": "aa458ca49e72",
+          "paper_id": "1784da4bc4a7",
+          "section": "2 N",
+          "subsection": null,
+          "page": 12,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Figure3: Differencesinpre-trainingmodelarchitectures. BERTusesabidirectionalTransformer. OpenAIGPT usesaleft-to-rightTransformer. ELMousestheconcatenationofindependentlytrainedleft-to-rightandright-to- left LSTMs to generate features for downstream tasks. Among the three, only BERT representations are jointly conditioned on both left and right context in all layers. In addition to the architecture differences, BERT and OpenAIGPTarefine-tuningapproaches,whileELMoisafeature-basedapproach."
+        },
+        {
+          "chunk_id": "4baf8952390f",
+          "paper_id": "1784da4bc4a7",
+          "section": "2 N",
+          "subsection": null,
+          "page": 12,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "to converge. In Section C.1 we demonstrate that epochs over the 3.3 billion word corpus. We MLMdoesconvergemarginallyslowerthanaleft- use Adam with learning rate of 1e-4, β = 0 . 9 , 1 to-right model (which predicts every token), but β = 0 . 999 , L2 weight decay of 0 . 01 , learning 2 the empirical improvements of the MLM model ratewarmupoverthefirst10,000steps,andlinear faroutweightheincreasedtrainingcost. decayofthelearningrate. Weuseadropoutprob- ability of 0.1 on all layers. We use a gelu acti- Next Sentence Prediction The next sentence vation (Hendrycks and Gimpel, 2016) rather than prediction task can be illustrated in the following the standard relu , following OpenAI GPT. The examples. training loss is the sum of the mean masked LM likelihood and the mean next sentence prediction Input = [CLS] the man went to [MASK] store [SEP] likelihood. he bought a gallon [MASK] milk [SEP] Training of BERT was performed on 4 BASE Label = Cloud TPUs in Pod configuration (16 TPU chips IsNext total). 13 Training of BERT was performed LARGE on16CloudTPUs(64TPUchipstotal). Eachpre- Input = [CLS] the man [MASK] to the store [SEP] trainingtook4daystocomplete. penguin [MASK] are flight ##less birds [SEP] Longersequencesaredisproportionatelyexpen- Label = NotNext sivebecauseattentionisquadratictothesequence"
+        },
+        {
+          "chunk_id": "0ad8e2962af1",
+          "paper_id": "1784da4bc4a7",
+          "section": "2 N",
+          "subsection": null,
+          "page": 12,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "length. To speed up pretraing in our experiments, A.2 Pre-trainingProcedure we pre-train the model with sequence length of"
+        },
+        {
+          "chunk_id": "410299f844e8",
+          "paper_id": "1784da4bc4a7",
+          "section": "2 N",
+          "subsection": null,
+          "page": 12,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Togenerateeachtraininginputsequence,wesam- 128 for 90% of the steps. Then, we train the rest ple two spans of text from the corpus, which we 10% of the steps of sequence of 512 to learn the refer to as “sentences” even though they are typ- positionalembeddings. ically much longer than single sentences (but can A.3 Fine-tuningProcedure be shorter also). The first sentence receives the A embedding and the second receives the B embed- For fine-tuning, most model hyperparameters are ding. 50%ofthetime B istheactualnextsentence the same as in pre-training, with the exception of that follows A and 50% of the time it is a random the batch size, learning rate, and number of train- sentence,whichisdoneforthe“nextsentencepre- ing epochs. The dropout probability was always diction”task. Theyaresampledsuchthatthecom- kept at 0.1. The optimal hyperparameter values binedlengthis ≤ 512tokens. TheLMmaskingis aretask-specific,butwefoundthefollowingrange applied after WordPiece tokenization with a uni- ofpossiblevaluestoworkwellacrossalltasks: formmaskingrateof15%,andnospecialconsid- erationgiventopartialwordpieces. • Batchsize : 16,32"
+        },
+        {
+          "chunk_id": "70d2f8a3406a",
+          "paper_id": "1784da4bc4a7",
+          "section": "2 N",
+          "subsection": null,
+          "page": 12,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "Wetrainwithbatchsizeof256sequences(256"
+        }
+      ]
+    },
+    {
+      "name": "Https://Cloudplatform.Googleblog.Com/2018/06/Cloud-",
+      "raw_heading": "13 https://cloudplatform.googleblog.com/2018/06/Cloud-",
+      "start_page": 12,
+      "end_page": 13,
+      "chunks": [
+        {
+          "chunk_id": "88b8dc993c8b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Https://Cloudplatform.Googleblog.Com/2018/06/Cloud-",
+          "subsection": null,
+          "page": 12,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "sequences * 512 tokens = 128,000 tokens/batch) TPU-now-offers-preemptible-pricing-and-global- for 1,000,000 steps, which is approximately 40 availability.html"
+        },
+        {
+          "chunk_id": "a6ab9d9e94b8",
+          "paper_id": "1784da4bc4a7",
+          "section": "Https://Cloudplatform.Googleblog.Com/2018/06/Cloud-",
+          "subsection": null,
+          "page": 13,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "• Learningrate(Adam) : 5e-5,3e-5,2e-5 Toisolatetheeffectofthesedifferences,weper- • Numberofepochs : 2,3,4 form ablation experiments in Section 5.1 which demonstratethatthemajorityoftheimprovements We also observed that large data sets (e.g., areinfactcomingfromthetwopre-trainingtasks 100k+ labeled training examples) were far less andthebidirectionalitytheyenable. sensitivetohyperparameterchoicethansmalldata A.5 IllustrationsofFine-tuningonDifferent sets. Fine-tuningistypicallyveryfast,soitisrea- Tasks sonable to simply run an exhaustive search over the above parameters and choose the model that The illustration of fine-tuning BERT on different performsbestonthedevelopmentset. tasks can be seen in Figure 4. Our task-specific"
+        },
+        {
+          "chunk_id": "4efbecf1eefd",
+          "paper_id": "1784da4bc4a7",
+          "section": "Https://Cloudplatform.Googleblog.Com/2018/06/Cloud-",
+          "subsection": null,
+          "page": 13,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "models are formed by incorporating BERT with A.4 ComparisonofBERT,ELMo,and one additional output layer, so a minimal num- OpenAIGPT berofparametersneedtobelearnedfromscratch. Here we studies the differences in recent popular Among the tasks, (a) and (b) are sequence-level representation learning models including ELMo, tasks while (c) and (d) are token-level tasks. In OpenAI GPT and BERT. The comparisons be- the figure, E represents the input embedding, T i tween the model architectures are shown visually representsthecontextualrepresentationoftoken i , in Figure 3. Note that in addition to the architec- [CLS]isthespecialsymbolforclassificationout- turedifferences,BERTandOpenAIGPTarefine- put, and [SEP] is the special symbol to separate tuningapproaches,whileELMoisafeature-based non-consecutivetokensequences."
+        }
+      ]
+    },
+    {
+      "name": "Approach.",
+      "raw_heading": "approach.",
+      "start_page": 13,
+      "end_page": 13,
+      "chunks": []
+    },
+    {
+      "name": "B Detailedexperimentalsetup",
+      "raw_heading": "B DetailedExperimentalSetup",
+      "start_page": 13,
+      "end_page": 14,
+      "chunks": [
+        {
+          "chunk_id": "dd09bdf5e0a1",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 13,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "The most comparable existing pre-training method to BERT is OpenAI GPT, which trains a B.1 DetailedDescriptionsfortheGLUE left-to-right Transformer LM on a large text cor- BenchmarkExperiments. pus. Infact,manyofthedesigndecisionsinBERT Our GLUE results in Table1 are obtained were intentionally made to make it as close to from https://gluebenchmark.com/ GPTaspossiblesothatthetwomethodscouldbe leaderboard and https://blog. minimally compared. The core argument of this openai.com/language-unsupervised . work is that the bi-directionality and the two pre- The GLUE benchmark includes the following trainingtaskspresentedinSection3.1accountfor datasets,thedescriptionsofwhichwereoriginally the majority of the empirical improvements, but summarizedinWangetal.(2018a): wedonotethatthereareseveralotherdifferences betweenhowBERTandGPTweretrained: MNLI Multi-GenreNaturalLanguageInference"
+        },
+        {
+          "chunk_id": "0c92590676e7",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 13,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "is a large-scale, crowdsourced entailment classifi- • GPT is trained on the BooksCorpus (800M cationtask(Williamsetal.,2018). Givenapairof words); BERT is trained on the BooksCor- sentences, the goal is to predict whether the sec- pus (800M words) and Wikipedia (2,500M entailment contradiction ond sentence is an , , or words). neutral withrespecttothefirstone."
+        },
+        {
+          "chunk_id": "65f5f4ac6042",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 13,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "• GPT uses a sentence separator ( [SEP] ) and QQP Quora Question Pairs is a binary classifi- classifier token ( [CLS] ) which are only in- cation task where the goal is to determine if two troduced at fine-tuning time; BERT learns questions asked on Quora are semantically equiv- [SEP] , [CLS] and sentence A / B embed- alent(Chenetal.,2018)."
+        },
+        {
+          "chunk_id": "de02a405b59f",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 13,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "dingsduringpre-training. QNLI Question Natural Language Inference is"
+        },
+        {
+          "chunk_id": "d698ff400f31",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 13,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "a version of the Stanford Question Answering • GPT was trained for 1M steps with a batch Dataset (Rajpurkar et al., 2016) which has been size of 32,000 words; BERT was trained for converted to a binary classification task (Wang 1Mstepswithabatchsizeof128,000words. et al., 2018a). The positive examples are (ques- • GPT used the same learning rate of 5e-5 for tion, sentence) pairs which do contain the correct allfine-tuningexperiments; BERTchoosesa answer, and the negative examples are (question, task-specific fine-tuning learning rate which sentence) from the same paragraph which do not performsthebestonthedevelopmentset. containtheanswer."
+        },
+        {
+          "chunk_id": "a5b6ea4b606d",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 14,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "Class Class Label Label"
+        },
+        {
+          "chunk_id": "7c72df96da91",
+          "paper_id": "1784da4bc4a7",
+          "section": "B Detailedexperimentalsetup",
+          "subsection": null,
+          "page": 14,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "C T T ... T C T ... T T T ’ ... T ’ N"
+        }
+      ]
+    },
+    {
+      "name": "N [Sep] 1 M 1 2",
+      "raw_heading": "1 N [SEP] 1 M 1 2",
+      "start_page": 14,
+      "end_page": 14,
+      "chunks": [
+        {
+          "chunk_id": "5be59c20406a",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "BERT BERT"
+        },
+        {
+          "chunk_id": "defbfaafbc6c",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "E E ... E E E ’ ... E ’ E E E ... E [CLS] 1 N [SEP] 1 M [CLS] 1 2 N"
+        },
+        {
+          "chunk_id": "e350560d98ad",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "T ok ... Tok Tok ... Tok [CLS] [CLS] Tok Tok 1 1 Tok 2 ... Tok N [CLS] 1 N [SEP] 1 M"
+        },
+        {
+          "chunk_id": "6d184107b1c8",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Sentence 1 Sentence 2 Single Sentence"
+        },
+        {
+          "chunk_id": "abca635d9ade",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "... Start/End Span O B-PER O"
+        },
+        {
+          "chunk_id": "bf4f0f41fd8a",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "C T T ... T C T ... T T T ’ ... T ’ N"
+        }
+      ]
+    },
+    {
+      "name": "N [Sep] 1 M 1 2",
+      "raw_heading": "1 N [SEP] 1 M 1 2",
+      "start_page": 14,
+      "end_page": 15,
+      "chunks": [
+        {
+          "chunk_id": "5be59c20406a",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "BERT BERT"
+        },
+        {
+          "chunk_id": "defbfaafbc6c",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "E E ... E E E ’ ... E ’ E E E ... E [CLS] 1 N [SEP] 1 M [CLS] 1 2 N"
+        },
+        {
+          "chunk_id": "e350560d98ad",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 2,
+          "chunk_type": "paragraph",
+          "text": "T ok ... Tok [SEP] Tok ... Tok [CLS] Tok 1 Tok 2 ... Tok N [CLS] 1 N 1 M"
+        },
+        {
+          "chunk_id": "6d184107b1c8",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 3,
+          "chunk_type": "paragraph",
+          "text": "Question Paragraph Single Sentence"
+        },
+        {
+          "chunk_id": "abca635d9ade",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 4,
+          "chunk_type": "paragraph",
+          "text": "Figure4: IllustrationsofFine-tuningBERTonDifferentTasks."
+        },
+        {
+          "chunk_id": "bf4f0f41fd8a",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 5,
+          "chunk_type": "paragraph",
+          "text": "SST-2 The Stanford Sentiment Treebank is a for whether the sentences in the pair are semanti-"
+        },
+        {
+          "chunk_id": "aeb27b1be4d6",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 14,
+          "order": 6,
+          "chunk_type": "paragraph",
+          "text": "binary single-sentence classification task consist- callyequivalent(DolanandBrockett,2005). ing of sentences extracted from movie reviews RTE Recognizing Textual Entailment is a bi- withhumanannotationsoftheirsentiment(Socher nary entailment task similar to MNLI, but with etal.,2013). muchlesstrainingdata(Bentivoglietal.,2009). 14 CoLA TheCorpusofLinguisticAcceptabilityis WNLI Winograd NLI is a small natural lan- abinarysingle-sentenceclassificationtask,where thegoalistopredictwhetheranEnglishsentence guage inference dataset (Levesque et al., 2011). is linguistically “acceptable” or not (Warstadt The GLUE webpage notes that there are issues with the construction of this dataset, 15 and every etal.,2018). trainedsystemthat’sbeensubmittedtoGLUEhas STS-B TheSemanticTextualSimilarityBench- performed worse than the 65.1 baseline accuracy mark is a collection of sentence pairs drawn from of predicting the majority class. We therefore ex- news headlines and other sources (Cer et al., clude this set to be fair to OpenAI GPT. For our 2017). They were annotated with a score from 1 GLUE submission, we always predicted the ma- to5denotinghowsimilarthetwosentencesarein termsofsemanticmeaning. 14 Note that we only report single-task fine-tuning results inthispaper. Amultitaskfine-tuningapproachcouldpoten- MRPC Microsoft Research Paraphrase Corpus tially push the performance even further. For example, we did observe substantial improvements on RTE from multi- consists of sentence pairs automatically extracted tasktrainingwithMNLI. fromonlinenewssources,withhumanannotations 15 https://gluebenchmark.com/faq"
+        },
+        {
+          "chunk_id": "ff193c6a46db",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 15,
+          "order": 7,
+          "chunk_type": "paragraph",
+          "text": "jorityclass. Note that the purpose of the masking strategies is to reduce the mismatch between pre-training C AdditionalAblationStudies andfine-tuning,asthe [MASK] symbolneverap-"
+        },
+        {
+          "chunk_id": "0f71e5fb33d2",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 15,
+          "order": 8,
+          "chunk_type": "paragraph",
+          "text": "pears during the fine-tuning stage. We report the C.1 EffectofNumberofTrainingSteps Dev results for both MNLI and NER. For NER, Figure 5 presents MNLI Dev accuracy after fine- we report both fine-tuning and feature-based ap- tuningfromacheckpointthathasbeenpre-trained proaches, as we expect the mismatch will be am- for k steps. Thisallowsustoanswerthefollowing plifiedforthefeature-basedapproachasthemodel questions: will not have the chance to adjust the representa-"
+        },
+        {
+          "chunk_id": "4276f33cb6db",
+          "paper_id": "1784da4bc4a7",
+          "section": "N [Sep] 1 M 1 2",
+          "subsection": null,
+          "page": 15,
+          "order": 9,
+          "chunk_type": "paragraph",
+          "text": "tions."
+        }
+      ]
+    },
+    {
+      "name": "Question: Does Bert Really Need Such",
+      "raw_heading": "1. Question: Does BERT really need such",
+      "start_page": 15,
+      "end_page": 15,
+      "chunks": [
+        {
+          "chunk_id": "1e45d7784bb1",
+          "paper_id": "1784da4bc4a7",
+          "section": "Question: Does Bert Really Need Such",
+          "subsection": null,
+          "page": 15,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "a large amount of pre-training (128,000 MaskingRates DevSetResults words/batch * 1,000,000 steps) to achieve M S R MNLI NER ASK AME ND highfine-tuningaccuracy? Fine-tune Fine-tune Feature-based Answer: Yes, BERT achieves almost 80% 10% 10% 84.2 95.4 94.9 BASE 100% 0% 0% 84.3 94.9 94.0 1.0% additional accuracy on MNLI when 80% 0% 20% 84.1 95.2 94.6 trainedon1Mstepscomparedto500ksteps. 80% 20% 0% 84.4 95.2 94.7 0% 20% 80% 83.7 94.8 94.6 0% 0% 100% 83.6 94.9 94.6"
+        }
+      ]
+    },
+    {
+      "name": "Question: Does Mlm Pre-Training Converge",
+      "raw_heading": "2. Question: Does MLM pre-training converge",
+      "start_page": 15,
+      "end_page": 15,
+      "chunks": [
+        {
+          "chunk_id": "7a6c41b4e0b4",
+          "paper_id": "1784da4bc4a7",
+          "section": "Question: Does Mlm Pre-Training Converge",
+          "subsection": null,
+          "page": 15,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "slowerthanLTRpre-training,sinceonly15% of words are predicted in each batch rather Table8: Ablationoverdifferentmaskingstrategies. thaneveryword? Answer: The MLM model does converge TheresultsarepresentedinTable8. Inthetable, slightly slower than the LTR model. How- M ASK meansthatwereplacethetargettokenwith ever,intermsofabsoluteaccuracytheMLM the [MASK] symbolforMLM; S AME meansthat model begins to outperform the LTR model we keep the target token as is; R ND means that almostimmediately. we replace the target token with another random token. C.2 AblationforDifferentMasking The numbers in the left part of the table repre- Procedures senttheprobabilitiesofthespecificstrategiesused"
+        },
+        {
+          "chunk_id": "4b11d92ef68b",
+          "paper_id": "1784da4bc4a7",
+          "section": "Question: Does Mlm Pre-Training Converge",
+          "subsection": null,
+          "page": 15,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "duringMLMpre-training(BERTuses80%,10%, In Section 3.1, we mention that BERT uses a 10%). The right part of the paper represents the mixedstrategyformaskingthetargettokenswhen Dev set results. For the feature-based approach, pre-training with the masked language model we concatenate the last 4 layers of BERT as the (MLM) objective. The following is an ablation features,whichwasshowntobethebestapproach study to evaluate the effect of different masking inSection5.3. strategies. Fromthetableitcanbeseenthatfine-tuningis surprisinglyrobusttodifferentmaskingstrategies. However,asexpected,usingonlytheM ASK strat- 84 egy was problematic when applying the feature- y ca 82 based approach to NER. Interestingly, using only r u cc A the R ND strategy performs much worse than our v 80 e strategyaswell. D I L N 78 M BERT (MaskedLM) BASE 76 BERT (Left-to-Right) BASE"
+        }
+      ]
+    },
+    {
+      "name": "400 600 800 1 , 000",
+      "raw_heading": "200 400 600 800 1 , 000",
+      "start_page": 15,
+      "end_page": 16,
+      "chunks": [
+        {
+          "chunk_id": "c0f7174f1124",
+          "paper_id": "1784da4bc4a7",
+          "section": "400 600 800 1 , 000",
+          "subsection": null,
+          "page": 15,
+          "order": 0,
+          "chunk_type": "paragraph",
+          "text": "Pre-trainingSteps(Thousands)"
+        },
+        {
+          "chunk_id": "4a1c3bf9487f",
+          "paper_id": "1784da4bc4a7",
+          "section": "400 600 800 1 , 000",
+          "subsection": null,
+          "page": 15,
+          "order": 1,
+          "chunk_type": "paragraph",
+          "text": "Figure5: Ablationovernumberoftrainingsteps. This shows the MNLI accuracy after fine-tuning, starting from model parameters that have been pre-trained for k steps. Thex-axisisthevalueof k ."
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "b150c1cf734c",
+      "paper_id": "1784da4bc4a7",
+      "page": 2,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "C T ... T T T’\n1 N [SEP] 1",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "T",
+        "’\nM\n’\nM"
+      ],
+      "rows": [
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "T’\n1",
+          "",
+          "...",
+          "",
+          "",
+          "’\nM"
+        ],
+        [
+          "",
+          "",
+          "",
+          "BERT BERT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "E[CLS]",
+          "E\n1",
+          "...",
+          "E\nN",
+          "E\n[SEP]",
+          "E’\n1",
+          "",
+          ".",
+          "..",
+          "E",
+          "’\nM"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ".. Tok",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ".",
+          "..",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "Paragraph",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "e21d02038fd4",
+      "paper_id": "1784da4bc4a7",
+      "page": 2,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "T ’\nM"
+      ],
+      "rows": [
+        [
+          "BERT",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "E[CLS]",
+          "E\n1",
+          "...",
+          "E\nN",
+          "E\n[SEP]",
+          "E’\n1",
+          "...",
+          "E ’\nM"
+        ]
+      ]
+    },
+    {
+      "table_id": "8c6622780c45",
+      "paper_id": "1784da4bc4a7",
+      "page": 12,
+      "caption": null,
+      "headers": [
+        "T2"
+      ],
+      "rows": [
+        [
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "2f83a0518a02",
+      "paper_id": "1784da4bc4a7",
+      "page": 12,
+      "caption": null,
+      "headers": [
+        "...",
+        "",
+        ""
+      ],
+      "rows": [
+        [
+          "",
+          "",
+          ""
+        ],
+        [
+          "E1",
+          "",
+          "E2"
+        ]
+      ]
+    },
+    {
+      "table_id": "f7ba05bdcfd9",
+      "paper_id": "1784da4bc4a7",
+      "page": 14,
+      "caption": null,
+      "headers": [
+        "C",
+        "T ...\n1",
+        "T T\nN [SEP]"
+      ],
+      "rows": [
+        [
+          "BERT",
+          "",
+          ""
+        ],
+        [
+          "E[CLS]",
+          "E ...\n1",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "a8a2de950b2b",
+      "paper_id": "1784da4bc4a7",
+      "page": 14,
+      "caption": null,
+      "headers": [
+        "T T\n1 2",
+        "...",
+        "T\nN"
+      ],
+      "rows": [
+        [
+          "BERT",
+          "",
+          ""
+        ],
+        [
+          "E E\n1 2",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "51f263c42956",
+      "paper_id": "1784da4bc4a7",
+      "page": 14,
+      "caption": null,
+      "headers": [
+        "C",
+        "T ...\n1",
+        "T T\nN [SEP]"
+      ],
+      "rows": [
+        [
+          "BERT",
+          "",
+          ""
+        ],
+        [
+          "E[CLS]",
+          "E ...\n1",
+          ""
+        ]
+      ]
+    },
+    {
+      "table_id": "da9375da487f",
+      "paper_id": "1784da4bc4a7",
+      "page": 15,
+      "caption": null,
+      "headers": [
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "rows": [
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "BER",
+          "TBASE(Mas",
+          "kedLM)"
+        ],
+        [
+          "",
+          "",
+          "",
+          "TBASE(Left",
+          "-to-Right)"
+        ]
+      ]
+    }
+  ]
+}

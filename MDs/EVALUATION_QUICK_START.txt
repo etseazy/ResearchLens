@@ -1,0 +1,268 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║  RESEARCHLENS EVALUATION FRAMEWORK — QUICK START                            ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+WHAT IT DOES
+────────────────────────────────────────────────────────────────────────────────
+
+Measures how well ResearchLens retrieves and ranks relevant document chunks
+for research queries. Compare different versions against the same test set.
+
+Metrics:
+  • Recall@K: what fraction of relevant chunks are in top K?
+  • MRR: what is the rank of the first relevant chunk?
+  • NDCG@K: how good is the ranking quality?
+
+───────────────────────────────────────────────────────────────────────────────
+SETUP (One-Time)
+───────────────────────────────────────────────────────────────────────────────
+
+1. Copy evaluation framework into your ResearchLens:
+
+   cp -r evaluation/ eval_benchmark.py eval_dataset_example.json EVALUATION.md researchlens/
+
+2. Index your papers:
+
+   python run_phase1.py /path/to/my_paper.pdf
+   python run_phase2.py build
+
+3. Prepare evaluation dataset (manual):
+
+   Create eval_my_dataset.json:
+   
+   [
+     {
+       "query": "how can we reduce memory cost",
+       "relevant_chunk_ids": ["chunk_abc", "chunk_def"]
+     },
+     {
+       "query": "sparse attention",
+       "relevant_chunk_ids": ["chunk_ghi"]
+     }
+   ]
+
+───────────────────────────────────────────────────────────────────────────────
+RUN EVALUATION (One Command)
+───────────────────────────────────────────────────────────────────────────────
+
+Basic:
+
+  python eval_benchmark.py eval_my_dataset.json
+
+Save results:
+
+  python eval_benchmark.py eval_my_dataset.json --output results.json
+
+Advanced options:
+
+  python eval_benchmark.py eval_my_dataset.json \
+    --index-dir indexing/output \
+    --top-k 20 \
+    --k-values 1 5 10 \
+    --output results_run_1.json
+
+───────────────────────────────────────────────────────────────────────────────
+COMPARE RUNS (Track Improvements)
+───────────────────────────────────────────────────────────────────────────────
+
+Baseline:
+  python eval_benchmark.py dataset.json --output baseline.json
+
+After optimization:
+  python eval_benchmark.py dataset.json --output optimized.json
+
+Compare JSON files:
+  import json
+  with open("baseline.json") as f: b = json.load(f)
+  with open("optimized.json") as f: o = json.load(f)
+  
+  for metric in ["recall@5_mean", "mrr_mean", "ndcg@5_mean"]:
+    baseline_val = b["aggregate"].get(metric, 0)
+    optimized_val = o["aggregate"].get(metric, 0)
+    improvement = (optimized_val - baseline_val) / baseline_val * 100 if baseline_val > 0 else 0
+    print(f"{metric}: {baseline_val:.4f} → {optimized_val:.4f} ({improvement:+.1f}%)")
+
+───────────────────────────────────────────────────────────────────────────────
+GETTING CHUNK IDS (For Ground Truth Labeling)
+───────────────────────────────────────────────────────────────────────────────
+
+1. Query your system:
+
+   python run_phase5.py ask "your research question"
+
+2. Find chunk IDs in the output:
+
+   Evidence:
+   [1] (chunk_abc123) - paper: "..."
+
+3. Note which chunks are relevant
+
+4. Add to eval_my_dataset.json
+
+───────────────────────────────────────────────────────────────────────────────
+OUTPUT EXAMPLE
+───────────────────────────────────────────────────────────────────────────────
+
+Console:
+
+  [1/2] Evaluating: how can we reduce memory cost...
+    → Recall@1=0.500, Recall@5=1.000, MRR=0.500
+
+  [2/2] Evaluating: sparse attention...
+    → Recall@1=1.000, Recall@5=1.000, MRR=1.000
+
+  ======================================================================
+  AGGREGATE RESULTS
+  ======================================================================
+  recall@1_mean         : 0.7500 (±0.2500)
+  recall@5_mean         : 1.0000 (±0.0000)
+  recall@10_mean        : 1.0000 (±0.0000)
+  mrr_mean              : 0.7500 (±0.2500)
+  ndcg@1_mean           : 0.7500 (±0.2500)
+  ndcg@5_mean           : 1.0000 (±0.0000)
+  ndcg@10_mean          : 1.0000 (±0.0000)
+
+JSON (with --output results.json):
+
+  {
+    "per_query": [
+      {
+        "query_id": "q1",
+        "query_text": "how can we reduce memory cost",
+        "recall@1": 0.5,
+        "recall@5": 1.0,
+        "mrr": 0.5,
+        "ndcg@5": 1.0
+      }
+    ],
+    "aggregate": {
+      "recall@1_mean": 0.75,
+      "recall@5_mean": 1.0,
+      "mrr_mean": 0.75,
+      "ndcg@5_mean": 1.0
+    }
+  }
+
+───────────────────────────────────────────────────────────────────────────────
+METRICS EXPLAINED
+───────────────────────────────────────────────────────────────────────────────
+
+Recall@K
+  What fraction of relevant chunks are in the top K results?
+  
+  Example: 3 relevant chunks, top-5 results include 2 of them
+  → Recall@5 = 2/3 = 0.667
+
+MRR (Mean Reciprocal Rank)
+  Rank of the first relevant chunk (reciprocal so it's 0-1)
+  
+  Example: First relevant chunk is at position 2
+  → MRR = 1/2 = 0.5
+
+NDCG@K (Normalized Discounted Cumulative Gain)
+  Ranking quality (accounts for position: earlier ranks worth more)
+  
+  Example: All relevant chunks in top 5, best ranking
+  → NDCG@5 = 1.0
+
+───────────────────────────────────────────────────────────────────────────────
+DATASET FORMAT (You Provide This)
+───────────────────────────────────────────────────────────────────────────────
+
+JSON file with queries and ground-truth chunk IDs:
+
+  [
+    {
+      "query": "your research question",
+      "relevant_chunk_ids": ["chunk_id_1", "chunk_id_2"]
+    },
+    {
+      "query": "another question",
+      "relevant_chunk_ids": ["chunk_id_3"]
+    }
+  ]
+
+Required:
+  • query: Your research question (string)
+  • relevant_chunk_ids: Chunks known to be relevant (list of strings)
+
+Optional:
+  • query_id: Unique ID for the query (auto-generated if omitted)
+
+───────────────────────────────────────────────────────────────────────────────
+KEY POINTS
+───────────────────────────────────────────────────────────────────────────────
+
+✓ Minimal: Only 4 new files, ~800 lines total code
+✓ Reproducible: Same queries + ground truth = same evaluation
+✓ Offline: No real users, no synthetic data generation
+✓ Modular: Can extend with custom metrics
+✓ Comparable: Results saved as JSON for easy diffing
+✓ No fake data: You provide manually-prepared ground truth
+
+───────────────────────────────────────────────────────────────────────────────
+FILES
+───────────────────────────────────────────────────────────────────────────────
+
+evaluation/
+  ├── __init__.py           (exports)
+  ├── metrics.py            (Recall@K, MRR, NDCG calculations)
+  └── evaluator.py          (main Evaluator class)
+
+eval_benchmark.py          (CLI interface)
+eval_dataset_example.json  (example format)
+EVALUATION.md              (full documentation)
+
+───────────────────────────────────────────────────────────────────────────────
+EXAMPLE: EVALUATE YOUR PAPERS
+───────────────────────────────────────────────────────────────────────────────
+
+1. Prepare papers:
+   python run_phase1.py paper1.pdf
+   python run_phase2.py build
+
+2. Query to find chunk IDs:
+   python run_phase5.py ask "sparse attention"
+   
+   Output shows:
+   [1] (chunk_abc123) - relevant?
+   [2] (chunk_def456) - relevant?
+   ...
+
+3. Create eval_my_papers.json:
+   [
+     {"query": "sparse attention", "relevant_chunk_ids": ["chunk_abc123"]}
+   ]
+
+4. Evaluate:
+   python eval_benchmark.py eval_my_papers.json
+
+5. See results with metrics
+
+───────────────────────────────────────────────────────────────────────────────
+LIMITATIONS
+───────────────────────────────────────────────────────────────────────────────
+
+• Binary relevance: chunk is relevant or not (no partial scores, yet)
+• Manual labels required: you must prepare ground truth (no fabricated data)
+• Chunk-level: evaluates individual chunks, not full papers
+• Offline: tests on pre-prepared queries, not live interactions
+
+───────────────────────────────────────────────────────────────────────────────
+SUPPORT
+───────────────────────────────────────────────────────────────────────────────
+
+See EVALUATION.md for:
+  • Complete API reference
+  • Programmatic usage examples
+  • Extending the framework
+  • Troubleshooting
+
+See EVALUATION_FRAMEWORK_SUMMARY.md for:
+  • Detailed implementation notes
+  • Architecture overview
+  • Testing verification status
+
+═════════════════════════════════════════════════════════════════════════════
+
+Ready to benchmark? Copy the files and prepare your eval dataset!

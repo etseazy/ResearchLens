@@ -1,0 +1,22 @@
+[
+  {
+    "query": "how can we reduce memory cost of model inference",
+    "relevant_chunk_ids": ["chunk_id_1", "chunk_id_2", "chunk_id_5"]
+  },
+  {
+    "query": "what is sparse attention",
+    "relevant_chunk_ids": ["chunk_id_3", "chunk_id_4"]
+  },
+  {
+    "query": "knowledge distillation techniques",
+    "relevant_chunk_ids": ["chunk_id_6", "chunk_id_7", "chunk_id_8", "chunk_id_9"]
+  },
+  {
+    "query": "transformer model efficiency improvements",
+    "relevant_chunk_ids": ["chunk_id_1", "chunk_id_3", "chunk_id_10"]
+  },
+  {
+    "query": "attention mechanisms in neural networks",
+    "relevant_chunk_ids": ["chunk_id_2", "chunk_id_4", "chunk_id_11"]
+  }
+]

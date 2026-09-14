@@ -1,0 +1,61 @@
+.topbar {
+  height: 68px;
+  flex: 0 0 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px 0 22px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #deded9;
+  color: #171817;
+}
+
+.brand-lockup,
+.topbar-meta,
+.connection-status,
+.indexed-count {
+  display: flex;
+  align-items: center;
+}
+
+.brand-lockup { gap: 11px; }
+.brand-mark {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #1c4b45;
+  border-radius: 8px;
+  background: #e9f1ef;
+  color: #1c4b45;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.brand-name {
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand-subtitle {
+  margin-top: 1px;
+  color: #777a76;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.topbar-meta { gap: 15px; color: #6f726e; font-size: 11px; }
+.connection-status { gap: 7px; font-weight: 600; }
+.connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #b04a43; box-shadow: 0 0 0 3px rgba(176, 74, 67, 0.09); }
+.connection-status.connected .connection-dot { background: #2d8066; box-shadow: 0 0 0 3px rgba(45, 128, 102, 0.11); }
+.topbar-divider { width: 1px; height: 22px; background: #e0e0dc; }
+.indexed-count { gap: 6px; }
+.indexed-count strong { color: #242623; font-size: 13px; }
+
+@media (max-width: 720px) {
+  .brand-subtitle, .topbar-divider, .indexed-count span { display: none; }
+  .topbar { padding: 0 15px; }
+}
