@@ -45,8 +45,6 @@ def cmd_graph(args):
 
 
 def cmd_verify(args):
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("(No ANTHROPIC_API_KEY set — using the local heuristic verifier. See module docstring")
         print(" in intelligence/verification.py for what this can and can't actually tell you.)\n")
     verifier = ClaimVerifier()
     v = verifier.verify(args.claim)

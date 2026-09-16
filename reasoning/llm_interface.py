@@ -1,29 +1,16 @@
 """
 LLM reasoning — turns a selected evidence set into a structured, cited answer.
 
-Two implementations of the same interface:
+Uses ONLY a local Qwen3-14B-4bit model via mlx-lm.
+No remote APIs, no fallbacks, no provider routing.
 
-  - `AnthropicReasoner` — calls the real Anthropic Messages API directly over
-    HTTPS using only the standard library (`urllib`), so no SDK dependency is
-    needed. Active automatically when `ANTHROPIC_API_KEY` is set.
-  - `ExtractiveReasoner` — a fully local, zero-dependency, zero-API-key fallback.
-    It builds the answer and per-claim citations by extracting the lead sentence
-    from each evidence item, rather than generating free text. Weaker prose than
-    an LLM, but every claim is provably grounded because it's built by literally
-    quoting-then-attributing the evidence, not paraphrasing it from a model's
-    internal sense of the topic.
-
-Both return a `StructuredAnswer` with the same shape, so nothing downstream
-(citation engine, verification, comparison) needs to know or care which one ran.
+The model is loaded once on first use and reused for all subsequent queries.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
-import urllib.error
-import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
@@ -42,7 +29,7 @@ class StructuredAnswer:
     answer: str
     claims: list[Claim]
     uncertainties: list[str] = field(default_factory=list)
-    source: str = "unknown"  # "anthropic" | "extractive"
+    source: str = "qwen-local"  # identifies this as local Qwen reasoning
 
 
 class LLMReasoner(ABC):
@@ -51,6 +38,7 @@ class LLMReasoner(ABC):
 
 
 def _evidence_block(evidence: list[EvidenceItem]) -> str:
+    """Format evidence items for the prompt."""
     blocks = []
     for e in evidence:
         loc = f"{e.paper_title} > {e.section}"
@@ -61,7 +49,27 @@ def _evidence_block(evidence: list[EvidenceItem]) -> str:
 
 
 def _strip_json_fences(text: str) -> str:
+    """Remove markdown code fences from response."""
     return re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
+
+
+def _extract_json_from_response(text: str) -> str:
+    """
+    Extract JSON from response that may contain thinking blocks or other text.
+    Returns the JSON string, or raises ValueError if no valid JSON found.
+    """
+    # Remove thinking blocks if present
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    
+    # Strip markdown fences
+    text = _strip_json_fences(text)
+    
+    # Try to find JSON object
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if match:
+        return match.group(0)
+    
+    raise ValueError(f"No JSON found in response: {text[:200]}")
 
 
 _ANSWER_PROMPT = """You are a scientific literature assistant. Answer the user's question using ONLY the evidence provided below. Do not use outside knowledge.
@@ -84,233 +92,167 @@ Respond with ONLY a JSON object (no markdown fences, no preamble) in exactly thi
 Every claim's evidence_ids must be chunk_ids that appear in the EVIDENCE section above. If the evidence is insufficient to answer, say so in "answer" and leave "claims" sparse rather than inventing support."""
 
 
-class AnthropicReasoner(LLMReasoner):
-    API_URL = "https://api.anthropic.com/v1/messages"
-
-    def __init__(self, model: str = "claude-sonnet-4-6", api_key: str | None = None):
-        self.model = model
-        self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
-        if not self.api_key:
-            raise RuntimeError("ANTHROPIC_API_KEY not set")
-
-    def call_json(self, prompt: str, max_tokens: int = 1024) -> dict:
-        """Send a prompt, return the parsed JSON object the model responded with.
-        Shared by `answer()` here and by Phase 6's claim verification, so there's
-        exactly one place that knows how to talk to the API."""
-        body = json.dumps(
-            {
-                "model": self.model,
-                "max_tokens": max_tokens,
-                "messages": [{"role": "user", "content": prompt}],
-            }
-        ).encode("utf-8")
-        req = urllib.request.Request(
-            self.API_URL,
-            data=body,
-            headers={
-                "Content-Type": "application/json",
-                "x-api-key": self.api_key,
-                "anthropic-version": "2023-06-01",
-            },
-            method="POST",
-        )
+class LocalQwenReasoner(LLMReasoner):
+    """
+    Local Qwen3-14B-4bit reasoner using mlx-lm.
+    
+    Model is loaded once on first use and cached for subsequent calls.
+    No external APIs, no remote inference, no fallbacks.
+    """
+    
+    MODEL_ID = "mlx-community/Qwen3-14B-4bit"
+    
+    def __init__(self):
+        """Initialize (model loads lazily on first answer() call)."""
+        self.model = None
+        self.tokenizer = None
+        self._loaded = False
+    
+    def _ensure_loaded(self) -> None:
+        """Load the model and tokenizer if not already loaded."""
+        if self._loaded:
+            return
+        
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read())
-        except urllib.error.URLError as e:
-            raise RuntimeError(f"Anthropic API call failed: {e}") from e
-
-        text = "".join(
-            block.get("text", "") for block in data.get("content", []) if block.get("type") == "text"
-        )
-        return json.loads(_strip_json_fences(text))
-
-    def answer(self, query: str, evidence: list[EvidenceItem]) -> StructuredAnswer:
-        prompt = _ANSWER_PROMPT.format(query=query, evidence_block=_evidence_block(evidence))
-        parsed = self.call_json(prompt)
-        claims = [
-            Claim(
-                text=c["text"],
-                evidence_chunk_ids=c.get("evidence_ids", []),
-                confidence=float(c.get("confidence", 0.5)),
+            from mlx_lm import load
+        except ImportError:
+            raise RuntimeError(
+                "mlx-lm not installed. Install it with: uv add mlx-lm"
             )
-            for c in parsed.get("claims", [])
-        ]
-        return StructuredAnswer(
-            answer=parsed.get("answer", ""),
-            claims=claims,
-            uncertainties=parsed.get("uncertainties", []),
-            source="anthropic",
-        )
-
-
-class ExtractiveReasoner(LLMReasoner):
-    """Zero-dependency, zero-API-key fallback: builds an answer directly from
-    evidence text instead of generating free-form prose."""
-
+        
+        try:
+            self.model, self.tokenizer = load(self.MODEL_ID)
+            self._loaded = True
+        except Exception as e:
+            raise RuntimeError(
+                f"Failed to load Qwen model '{self.MODEL_ID}': {e}\n"
+                "Make sure the model is downloaded and accessible."
+            ) from e
+    
+    def _generate(self, prompt: str, max_tokens: int = 4096) -> str:
+        """
+        Generate response from Qwen model.
+        
+        Args:
+            prompt: Input prompt
+            max_tokens: Maximum tokens to generate
+            
+        Returns:
+            Generated text
+        """
+        self._ensure_loaded()
+        
+        try:
+            from mlx_lm import generate
+        except ImportError:
+            raise RuntimeError("mlx-lm not installed")
+        
+        try:
+            response = generate(
+                self.model,
+                self.tokenizer,
+                prompt=prompt,
+                max_tokens=max_tokens,
+                verbose=False,
+            )
+            return response
+        except Exception as e:
+            raise RuntimeError(f"Model generation failed: {e}") from e
+    
+    def call_json(self, prompt: str, max_tokens: int = 1024) -> dict:
+        """
+        Generate JSON response from a prompt.
+        
+        Used by Phase 6 verification and comparison modules.
+        
+        Args:
+            prompt: Input prompt
+            max_tokens: Maximum tokens for generation
+            
+        Returns:
+            Parsed JSON dict
+        """
+        response = self._generate(prompt, max_tokens=max_tokens)
+        
+        try:
+            json_str = _extract_json_from_response(response)
+            return json.loads(json_str)
+        except (ValueError, json.JSONDecodeError) as e:
+            raise RuntimeError(
+                f"Model did not return valid JSON: {str(e)}\n"
+                f"Response: {response[:500]}"
+            ) from e
+    
     def answer(self, query: str, evidence: list[EvidenceItem]) -> StructuredAnswer:
+        """
+        Answer a question using local Qwen reasoning.
+        
+        Args:
+            query: The research question
+            evidence: List of EvidenceItem objects to ground the answer in
+            
+        Returns:
+            StructuredAnswer with answer, claims, and uncertainties
+        """
         if not evidence:
             return StructuredAnswer(
-                answer="No relevant evidence was found in the collection for this question.",
+                answer="No relevant evidence was found to answer this question.",
                 claims=[],
                 uncertainties=["No evidence retrieved."],
-                source="extractive",
+                source="qwen-local",
             )
-
-        claims, lead_sentences = [], []
-        for e in evidence:
-            sentence = re.split(r"(?<=[.!?])\s+", e.text.strip())[0]
-            lead_sentences.append(sentence)
+        
+        # Build prompt
+        prompt = _ANSWER_PROMPT.format(
+            query=query,
+            evidence_block=_evidence_block(evidence)
+        )
+        
+        # Generate response
+        try:
+            response = self._generate(prompt, max_tokens=4096)
+        except Exception as e:
+            raise RuntimeError(f"Failed to generate answer: {e}") from e
+        
+        # Extract and parse JSON
+        try:
+            json_str = _extract_json_from_response(response)
+            parsed = json.loads(json_str)
+        except (ValueError, json.JSONDecodeError) as e:
+            raise RuntimeError(
+                f"Model did not return valid JSON: {str(e)}\n"
+                f"Response: {response[:500]}"
+            ) from e
+        
+        # Extract answer
+        answer_text = parsed.get("answer", "")
+        if not answer_text or not answer_text.strip():
+            raise RuntimeError("Model returned empty answer")
+        
+        # Validate and extract claims
+        claims = []
+        provided_chunk_ids = {e.chunk_id for e in evidence}
+        
+        for c in parsed.get("claims", []):
+            # Validate that cited evidence IDs are real
+            cited_ids = c.get("evidence_ids", [])
+            valid_ids = [cid for cid in cited_ids if cid in provided_chunk_ids]
+            
+            if not valid_ids:
+                # Skip claims with no valid citations
+                continue
+            
             claims.append(
                 Claim(
-                    text=sentence,
-                    evidence_chunk_ids=[e.chunk_id],
-                    # more independently-retrieved evidence nudges confidence up,
-                    # capped well below 1.0 since this is extraction, not verified entailment
-                    confidence=round(min(0.5 + 0.05 * len(evidence), 0.85), 2),
+                    text=c.get("text", ""),
+                    evidence_chunk_ids=valid_ids,
+                    confidence=float(c.get("confidence", 0.5)),
                 )
             )
-
-        uncertainties = []
-        if len(evidence) < 2:
-            uncertainties.append("Only one evidence passage was found; treat this answer as provisional.")
-
+        
         return StructuredAnswer(
-            answer=" ".join(lead_sentences[:3]),
-            claims=claims,
-            uncertainties=uncertainties,
-            source="extractive",
-        )
-
-
-class OpenAICompatibleReasoner(LLMReasoner):
-    """Generic OpenAI-compatible reasoner: works with OmniRoute, real OpenAI, 
-    Anthropic's API, or any service that speaks the OpenAI API format.
-    
-    OmniRoute is the primary use case — it runs locally at http://localhost:20128/v1
-    and handles smart routing, fallbacks, and load balancing across 290+ LLM providers.
-    """
-    
-    def __init__(self, 
-                 base_url: str | None = None, 
-                 api_key: str | None = None,
-                 model: str | None = None):
-        self.base_url = base_url or os.environ.get("LLM_BASE_URL", "http://localhost:20128/v1")
-        self.api_key = api_key or os.environ.get("LLM_API_KEY", "default")
-        self.model = model or os.environ.get("LLM_MODEL", "auto")
-
-    def call_json(self, prompt: str, max_tokens: int = 1024) -> dict:
-        """Call an OpenAI-compatible endpoint with retries and robust response handling."""
-
-        body = json.dumps(
-            {
-                "model": self.model,
-                "max_tokens": max_tokens,
-                "messages": [{"role": "user", "content": prompt}],
-            }
-        ).encode("utf-8")
-
-        last_error = None
-
-        for attempt in range(3):
-            req = urllib.request.Request(
-                f"{self.base_url}/chat/completions",
-                data=body,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {self.api_key}",
-                },
-                method="POST",
-            )
-
-            try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    data = json.loads(resp.read())
-
-                choices = data.get("choices", [])
-                if not choices:
-                    raise RuntimeError("LLM returned no choices")
-
-                message = choices[0].get("message") or {}
-                text = message.get("content")
-
-                # Some OmniRoute providers can occasionally return an empty/null
-                # content field. Retry instead of crashing the whole question.
-                if not text or not text.strip():
-                    raise RuntimeError("LLM returned empty response content")
-
-                cleaned = _strip_json_fences(text)
-
-                try:
-                    return json.loads(cleaned)
-                except json.JSONDecodeError as e:
-                    # Some providers occasionally add a little prose around JSON.
-                    match = re.search(r"\{.*\}", cleaned, re.DOTALL)
-                    if match:
-                        return json.loads(match.group(0))
-                    raise RuntimeError(
-                        f"LLM returned invalid JSON: {cleaned[:300]}"
-                    ) from e
-
-            except Exception as e:
-                last_error = e
-
-                if attempt < 2:
-                    import time
-                    time.sleep(1.5 * (attempt + 1))
-                else:
-                    break
-
-        raise RuntimeError(
-            f"LLM call failed after 3 attempts: {last_error}"
-        ) from last_error
-
-    def answer(self, query: str, evidence: list[EvidenceItem]) -> StructuredAnswer:
-        prompt = _ANSWER_PROMPT.format(query=query, evidence_block=_evidence_block(evidence))
-        parsed = self.call_json(prompt)
-        claims = [
-            Claim(
-                text=c["text"],
-                evidence_chunk_ids=c.get("evidence_ids", []),
-                confidence=float(c.get("confidence", 0.5)),
-            )
-            for c in parsed.get("claims", [])
-        ]
-        return StructuredAnswer(
-            answer=parsed.get("answer", ""),
+            answer=answer_text,
             claims=claims,
             uncertainties=parsed.get("uncertainties", []),
-            source="openai-compatible",
+            source="qwen-local",
         )
-
-
-def get_default_reasoner() -> LLMReasoner:
-    """Tries reasoners in order: OmniRoute → Anthropic API → Extractive (local).
-    
-    OmniRoute (http://localhost:20128/v1) is preferred if running.
-    If not available, tries the real Anthropic API.
-    Falls back to fully local ExtractiveReasoner if neither is configured.
-    """
-    # Try OmniRoute first (preferred, handles all fallbacks automatically)
-    omniroute_url = os.environ.get("LLM_BASE_URL", "http://localhost:20128/v1")
-    try:
-        # Quick ping to see if OmniRoute is running
-        omniroute_key = os.environ.get("LLM_API_KEY", "default")
-        req = urllib.request.Request(
-            f"{omniroute_url}/models",
-            headers={"Authorization": f"Bearer {omniroute_key}"}
-        )
-        with urllib.request.urlopen(req, timeout=2) as _:
-            return OpenAICompatibleReasoner(base_url=omniroute_url)
-    except Exception:
-        pass
-
-    # Fall back to Anthropic API if key is set
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        try:
-            return AnthropicReasoner()
-        except Exception:
-            pass
-
-    # Last resort: local extractive reasoner (zero dependencies, zero cost)
-    return ExtractiveReasoner()

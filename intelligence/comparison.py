@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from reasoning.citation_engine import CitationEngine
-from reasoning.llm_interface import LLMReasoner, get_default_reasoner
+from reasoning.llm_interface import LLMReasoner, LocalQwenReasoner
 from reranking.evidence_pipeline import EvidencePipeline
 from reranking.evidence_selector import EvidenceItem
 
@@ -44,7 +44,7 @@ class ComparisonCell:
 class PaperComparator:
     def __init__(self, index_dir: str | None = None, reasoner: LLMReasoner | None = None):
         self.evidence_pipeline = EvidencePipeline(index_dir)
-        self.reasoner = reasoner or get_default_reasoner()
+        self.reasoner = reasoner or LocalQwenReasoner()
         self.citation_engine = CitationEngine(self.evidence_pipeline.retriever.store)
 
     def close(self):
