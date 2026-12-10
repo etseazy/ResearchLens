@@ -1,0 +1,101 @@
+{
+ "paper_id": "0c89c91c6197",
+ "sections": [
+  {
+   "key": "summary",
+   "title": "Summary",
+   "status": "insufficient_evidence",
+   "text": "I couldn't find sufficient evidence in the uploaded papers to answer this.",
+   "evidence": [],
+   "citations_used": [],
+   "unverified_statements": [],
+   "error": null
+  },
+  {
+   "key": "research_problem",
+   "title": "Research Problem",
+   "status": "insufficient_evidence",
+   "text": "I couldn't find sufficient evidence in the uploaded papers to answer this.",
+   "evidence": [],
+   "citations_used": [],
+   "unverified_statements": [],
+   "error": null
+  },
+  {
+   "key": "methodology",
+   "title": "Methodology",
+   "status": "verified",
+   "text": "The paper introduces the Transformer, a model architecture that relies entirely on attention mechanisms instead of recurrent or convolutional neural networks [1]. This approach allows for significant parallelization and improves computational efficiency by drawing global dependencies between input and output sequences through self-attention [1]. The Transformer uses scaled dot-product attention and multi-head attention mechanisms, which enable the model to focus on different parts of the input and output sequences simultaneously [2]. Additionally, the model incorporates position-wise feed-forward networks and employs a shared vocabulary for encoding sentences using byte-pair encoding or word-piece encoding [3]. The training process involves batching sentence pairs by approximate sequence length and using eight P100 GPUs to train the model efficiently [3].",
+   "evidence": [
+    {
+     "citation_id": 1,
+     "chunk_id": "0c89c91c6197-c0002",
+     "paper_id": "0c89c91c6197",
+     "title": "Attention Is All You Need",
+     "page": 2,
+     "text": "1 Introduction Recurrent neural networks, long short-term memory [13] and gated recurrent [7] neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [35, 2, 5]. Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [38, 24, 15]. Recurrent models typically factor computation along the symbol positions of the input and output sequences. Aligning the positions to steps in computation time, they generate a sequence of hidden states ht, as a function of the previous hidden state ht−1 and the input for position t. This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples. Recent work has achieved significant improvements in computational efficiency through factorization tricks [21] and conditional computation [32], while also improving model performance in case of the latter. The fundamental constraint of sequential computation, however, remains. Attention mechanisms have become an integral part of compelling sequence modeling and transduction models in various tasks, allowing modeling of dependencies without regard to their distance in the input or output sequences [2, 19]. In all but a few cases [27], however, such attention mechanisms are used in conjunction with a recurrent network. In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output. The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality after being trained for as little as twelve hours on eight P100 GPUs. 2 Background The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU [16], ByteNet [18] and ConvS2S [9], all of which use convolutional neural networks as basic building block, computing hidden representations in parallel for all input and output positions. In these models, the number of operations required to relate signals from two arbitrary input or output positions grows in the distance between positions, linearly for ConvS2S and logarithmically for ByteNet. This makes it more difficult to learn dependencies between distant positions [12].",
+     "score": 0.1819,
+     "raw_score": -1.503
+    },
+    {
+     "citation_id": 2,
+     "chunk_id": "0c89c91c6197-c0000",
+     "paper_id": "0c89c91c6197",
+     "title": "Attention Is All You Need",
+     "page": 1,
+     "text": "Provided proper attribution is provided, Google hereby grants permission to reproduce the tables and figures in this paper solely for use in journalistic or scholarly works. Attention Is All You Need Ashish Vaswani∗ Noam Shazeer∗ Google Brain avaswani@google.com Google Brain noam@google.com Niki Parmar∗ Google Research nikip@google.com Jakob Uszkoreit∗ Google Research usz@google.com Łukasz Kaiser∗ Google Brain lukaszkaiser@google.com Llion Jones∗ Google Research llion@google.com Aidan N. Gomez∗† University of Toronto aidan@cs.toronto.edu Illia Polosukhin∗‡ illia.polosukhin@gmail.com Abstract arXiv:1706.03762v7 [cs.CL] 2 Aug 2023 The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data. ∗Equal contribution. Listing order is random. Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea. Ashish, with Illia, designed and implemented the first Transformer models and has been crucially involved in every aspect of this work. Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail. Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor. Llion also experimented with novel model variants, was responsible for our initial codebase, and efficient inference and visualizations. Lukasz and Aidan spent countless long days designing various parts of and implementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively accelerating our research.",
+     "score": 0.0133,
+     "raw_score": -4.308
+    },
+    {
+     "citation_id": 3,
+     "chunk_id": "0c89c91c6197-c0011",
+     "paper_id": "0c89c91c6197",
+     "title": "Attention Is All You Need",
+     "page": 7,
+     "text": "length n is smaller than the representation dimensionality d, which is most often the case with sentence representations used by state-of-the-art models in machine translations, such as word-piece [38] and byte-pair [31] representations. To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position. This would increase the maximum path length to O(n/r). We plan to investigate this approach further in future work. A single convolutional layer with kernel width k < n does not connect all pairs of input and output positions. Doing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels, or O(logk(n)) in the case of dilated convolutions [18], increasing the length of the longest paths between any two positions in the network. Convolutional layers are generally more expensive than recurrent layers, by a factor of k. Separable convolutions [6], however, decrease the complexity considerably, to O(k · n · d + n · d2). Even with k = n, however, the complexity of a separable convolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer, the approach we take in our model. As side benefit, self-attention could yield more interpretable models. We inspect attention distributions from our models and present and discuss examples in the appendix. Not only do individual attention heads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic and semantic structure of the sentences. 5 Training This section describes the training regime for our models. 5.1 Training Data and Batching We trained on the standard WMT 2014 English-German dataset consisting of about 4.5 million sentence pairs. Sentences were encoded using byte-pair encoding [3], which has a shared sourcetarget vocabulary of about 37000 tokens. For English-French, we used the significantly larger WMT 2014 English-French dataset consisting of 36M sentences and split tokens into a 32000 word-piece vocabulary [38]. Sentence pairs were batched together by approximate sequence length. Each training batch contained a set of sentence pairs containing approximately 25000 source tokens and 25000 target tokens. 5.2 Hardware and Schedule We trained our models on one machine with 8 NVIDIA P100 GPUs.",
+     "score": 0.009,
+     "raw_score": -4.704
+    }
+   ],
+   "citations_used": [
+    1,
+    2,
+    3
+   ],
+   "unverified_statements": [],
+   "error": null
+  },
+  {
+   "key": "contributions",
+   "title": "Key Contributions",
+   "status": "insufficient_evidence",
+   "text": "I couldn't find sufficient evidence in the uploaded papers to answer this.",
+   "evidence": [],
+   "citations_used": [],
+   "unverified_statements": [],
+   "error": null
+  },
+  {
+   "key": "results",
+   "title": "Results",
+   "status": "insufficient_evidence",
+   "text": "I couldn't find sufficient evidence in the uploaded papers to answer this.",
+   "evidence": [],
+   "citations_used": [],
+   "unverified_statements": [],
+   "error": null
+  },
+  {
+   "key": "limitations",
+   "title": "Limitations",
+   "status": "insufficient_evidence",
+   "text": "I couldn't find sufficient evidence in the uploaded papers to answer this.",
+   "evidence": [],
+   "citations_used": [],
+   "unverified_statements": [],
+   "error": null
+  }
+ ],
+ "generated_at": "2026-10-01T04:19:43+00:00"
+}

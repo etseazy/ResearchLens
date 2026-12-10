@@ -1,267 +1,146 @@
 # ResearchLens
 
-**A scientific literature intelligence system.**
+A local academic research assistant with a real RAG pipeline:
 
-It is not "a RAG project." RAG is one mechanism inside it. What ResearchLens actually
-does is convert a pile of scientific PDFs into structured, searchable knowledge — text,
-tables, metadata, and a graph of entities/relations — and then applies multiple
-retrieval and reasoning mechanisms over that knowledge to produce evidence-grounded
-answers, verified claims, structured comparisons, and gap analyses, all traceable back
-to an exact passage in an exact paper.
+```
+PDF -> page-aware extraction (PyMuPDF) -> chunking
+    -> embeddings (sentence-transformers) -> FAISS ─┐
+    -> BM25 ────────────────────────────────────────┤
+                    Reciprocal Rank Fusion <────────┘
+    -> cross-encoder reranking -> evidence selection (3-5 passages)
+    -> grounded LLM generation -> citation validation -> answer + cited pages
+```
 
-## Build Phases
+Everything runs on one machine. Storage is the filesystem plus JSON under `data/` (no database).
 
-| Phase | Name | Delivers |
+## Setup
+
+Requirements: Python 3.10+, Node 18+.
+
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # then edit .env (see below)
+uvicorn main:app --reload --port 8000
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev                        # http://localhost:5173
+```
+
+The dev server proxies `/api/*` to `http://localhost:8000`.
+
+## What you must configure (backend/.env)
+
+**LLM (required for chat and insights).** Any OpenAI-compatible endpoint:
+
+| Provider | LLM_BASE_URL | LLM_API_KEY | LLM_MODEL |
+|---|---|---|---|
+| OpenAI | *(empty)* | your key | e.g. `gpt-4o-mini` |
+| Ollama (local) | `http://localhost:11434/v1` | *(empty)* | e.g. `llama3.1` |
+| OpenRouter | `https://openrouter.ai/api/v1` | your key | any listed model |
+| Groq | `https://api.groq.com/openai/v1` | your key | e.g. `llama-3.3-70b-versatile` |
+
+**Local models.** `all-MiniLM-L6-v2` (~90 MB) and `ms-marco-MiniLM-L-6-v2` (~90 MB) download from Hugging Face the
+first time they are used, so the first import needs internet access and takes longer. If a model cannot be loaded, the
+paper is marked *failed* and the UI shows the actual error.
+
+**Semantic Scholar (optional).** Search works without a key but can hit rate limits. Set
+`SEMANTIC_SCHOLAR_API_KEY` for higher limits.
+
+`GET http://localhost:8000/health` shows which pieces are configured and loaded.
+
+## API
+
+| Method | Path | Purpose |
 |---|---|---|
-| **1** | **Ingestion & Structure-Aware Representation** | PDF → a structured paper record: sections, tables, metadata, and tagged chunks. ✅ done |
-| **2** | **Structured Knowledge Store** | Metadata DB + vector index + lexical index, built from Phase 1's paper records. ✅ done |
-| **3** | **Hybrid Retrieval** | Dense + BM25 retrieval combined via reciprocal rank fusion. ✅ done |
-| 4 | Reranking & Evidence Selection | Cross-encoder reranking + a non-redundant evidence set per query |
-| 5 | Evidence-Grounded Reasoning & Citation Engine | LLM reasoning over evidence → structured, cited answers with confidence |
-| 6 | Layered Intelligence | Knowledge graph reasoning, claim verification, paper comparison, research-gap analysis — new query modes on the Phase 1–5 backbone |
+| POST | `/papers/upload` | Upload a PDF; indexing runs in the background |
+| POST | `/papers/import-url` | Import an open-access PDF found via search |
+| GET | `/papers`, `/papers/{id}` | Library / one paper |
+| PATCH | `/papers/{id}` | Correct title, authors, year, venue, DOI |
+| GET | `/papers/{id}/pdf` | The original PDF |
+| POST | `/papers/{id}/chat` | `{ "question": "..." }` -> answer + evidence |
+| GET | `/papers/{id}/insights` | Six cited sections (cached; `?refresh=true` regenerates) |
+| GET | `/papers/{id}/citations` | IEEE, APA, MLA |
+| GET | `/search?q=` | Semantic Scholar search |
 
-Each phase produces a working, testable artifact on disk or in a store — nothing is
-"designed but not built." Phase *n+1* consumes the output of phase *n* directly.
+## Behaviour worth knowing
 
-## How phases integrate
+- **Chunk size vs. embedding window.** `CHUNK_TOKENS=500` (estimated as words x 1.3) with `EMBEDDING_MAX_SEQ_LENGTH=512`
+  so each chunk fits the embedding model's window. MiniLM was trained on shorter text (256 tokens by default), so
+  larger chunks trade some embedding precision for more context. Go up to 800 tokens if you switch to a model with a
+  longer window.
+- **Chunks never cross pages**, so every chunk has exactly one page number for citations.
+- **Insufficient evidence.** If the best reranked passage scores below `MIN_RERANK_SCORE` (cross-encoder logit,
+  default -5), the LLM is not called and the answer says there is not enough evidence. Raise it to be stricter.
+- **Citation validation.** Markers not matching a retrieved passage are removed. Each cited sentence must share at
+  least `CITATION_SUPPORT_THRESHOLD` of its content words with the passages it cites; otherwise its citation is dropped
+  and it is listed as unverified. Uncited factual sentences are flagged too. If no valid citation survives, the answer
+  becomes "I couldn't find sufficient evidence...". This is a lexical support check, not full entailment checking.
+- **Metadata** (title, authors, year, DOI) is extracted from the PDF only when it is actually found; otherwise it is
+  left empty and citations mark it as unavailable. Use "Edit paper details" on the Citation Generator page to correct
+  or complete it. Venue is never guessed.
+- **Scanned PDFs** (images only) are rejected with an explicit error; there is no OCR.
+- **Indexes rebuild themselves** on startup if `faiss.index`, `bm25.pkl` and `chunks.json` ever disagree.
 
-Each phase talks to the next through a **durable artifact on disk**, not by
-importing another phase's internal classes:
+## Tests
 
-- **Phase 1 → Phase 2:** the contract is the `Paper` JSON schema written to
-  `ingestion/output/papers/*.json`. `indexing/build_index.py` is the only module
-  that reads it, and it does so as plain JSON — it never imports anything from
-  `ingestion/`. Rewrite the whole parser and Phase 2 doesn't change, as long as
-  the JSON shape is the same.
-- **Phase 2 → Phase 3:** the contract is Phase 2's *output directory*
-  (`indexing/output/`: `metadata.db`, `vector_store/`, `bm25_index.pkl`,
-  `embedder.pkl`) — the same pattern as the Phase 1→2 JSON contract, just a
-  directory of serialized stores instead of JSON files. `retrieval/hybrid_retriever.py`
-  is the only module that loads it, and it only ever calls `vector_store.search()`
-  and `bm25.search()` — the exact same calls Phase 2's own CLI made. Its only new
-  contribution is fusing the two ranked lists it gets back.
-- **Phase 3 → Phase 4 (next):** the contract will be `HybridRetriever.retrieve()`'s
-  output — a ranked list of `RetrievalResult`s. Phase 4 will take that candidate
-  list, rerank it with a cross-encoder, and select a non-redundant evidence set.
-  It won't touch fusion or indexing internals either.
+`cd backend && pytest` runs unit tests for the deterministic pieces (RRF, extraction + chunking with page numbers,
+citation validation, citation formatting). They use no models and no network.
 
-### Full build order (needed once per fresh checkout, or whenever you add papers)
+## Layout
+
+```
+backend/   main.py config.py models.py errors.py
+           ingestion/ (pdf_parser, chunker)   retrieval/ (embeddings, vector_store, bm25, hybrid, reranker)
+           generation/ (llm, prompts, citation_verifier)   services/   storage/paper_store.py
+frontend/  src/{components,pages,services}, App.tsx
+data/      papers/*.pdf  indexes/{faiss.index,bm25.pkl}  metadata/{papers.json,chunks.json,insights/}
+```
+
+## Running with a local MLX model (Apple Silicon)
 
 ```bash
-python sample_data/make_sample_paper.py             # only needed to regenerate the fixture
-python run_phase1.py sample_data/sample_paper.pdf    # ingest each paper you want indexed
-python run_phase1.py sample_data/sample_paper2.pdf
-python run_phase2.py build                           # index everything ingested so far
-python run_phase3.py query "your question"            # now retrieval works
+pip install mlx-lm
+mlx_lm.server --model mlx-community/Qwen3-14B-4bit --port 8080
 ```
 
-Phase 2's `build` reads whatever is in `ingestion/output/papers/` — if that's empty
-(a fresh checkout, or after cleanup), `build` has nothing to index. Same logic
-applies one level up: Phase 3 needs Phase 2's index to already exist at
-`indexing/output/`, or `HybridRetriever` raises `FileNotFoundError` immediately
-with a message telling you to run `run_phase2.py build` first — deliberately, so
-a missing prerequisite fails loudly and immediately rather than silently
-returning nothing.
-
-This is why `run_phase2.py query` prints dense and lexical results as two
-*separate* ranked lists instead of combining them — that combination is Phase 3's
-job, and keeping them visibly separate here is what makes it obvious why fusion is
-needed (they don't always agree — see the worked example below).
-
-## Phase 1 — Ingestion & Structure-Aware Representation
-
-**Goal:** turn a raw PDF into a `Paper` object that downstream phases can index,
-retrieve from, and cite — never treating the paper as a flat blob of text.
+Then in `backend/.env`:
 
 ```
-PDF
- │
- ▼
-PDFParser            → per-page words with position + font size (pdfplumber)
- │
- ▼
-MetadataExtractor     → title, authors (first-page heuristics)
- │
- ▼
-SectionDetector       → Abstract / Introduction / Method / Experiments / ... boundaries
- │
- ▼
-TableExtractor        → structured tables (headers + rows), kept out of prose chunks
- │
- ▼
-StructureAwareChunker → paragraph-level chunks, each tagged with
-                         {paper_id, section, page, chunk_type}
- │
- ▼
-Paper record (JSON)  → ingestion/output/papers/{paper_id}.json
+LLM_BASE_URL=http://localhost:8080/v1
+LLM_MODEL=mlx-community/Qwen3-14B-4bit
+LLM_NO_THINK=true
 ```
 
-### Layout
+`LLM_NO_THINK=true` appends Qwen3's `/no_think` switch so answers arrive without a reasoning phase (faster, and it
+keeps the token budget for the answer). Any `<think>` blocks that do appear are stripped before citation validation.
 
-```
-researchlens/
-  ingestion/
-    models.py     # Paper, Section, Table, Chunk dataclasses
-    parser.py     # PDFParser — raw text/layout extraction via pdfplumber
-    metadata.py   # MetadataExtractor — title/author heuristics
-    sections.py   # SectionDetector — heading detection via font size + keyword match
-    tables.py     # TableExtractor — structured table extraction
-    chunker.py    # StructureAwareChunker — section-aware paragraph chunking
-    pipeline.py   # IngestionPipeline — orchestrates the above, writes Paper JSON
-  storage/
-    schema.py           # SQLite schema (papers, sections, chunks, tables)
-    metadata_store.py   # MetadataStore — structured reads/writes over that schema
-  indexing/
-    embeddings.py    # EmbeddingModel interface + TfidfSvdEmbedder (local LSA stand-in)
-    vector_store.py  # VectorStore — numpy flat cosine-similarity index
-    lexical_store.py # BM25Index — hand-implemented Okapi BM25
-    build_index.py   # IndexBuilder — Phase 1 -> Phase 2 integration point
-  retrieval/
-    fusion.py            # reciprocal_rank_fusion() — generic, source-agnostic RRF
-    hybrid_retriever.py  # HybridRetriever — Phase 2 -> Phase 3 integration point
-  sample_data/
-    make_sample_paper.py  # generates a synthetic test PDF (no external corpus needed)
-    sample_paper2.pdf     # second synthetic paper, different topic, for retrieval contrast
-  tests/
-    test_ingestion.py     # phase 1 end-to-end smoke test
-    test_indexing.py      # phase 2 end-to-end smoke test
-    test_retrieval.py     # phase 3: RRF math unit test + end-to-end fusion test
-  run_phase1.py            # CLI: python run_phase1.py path/to.pdf
-  run_phase2.py            # CLI: python run_phase2.py build | query "..."
-  run_phase3.py            # CLI: python run_phase3.py query "..." [--top-k N]
-```
-
-### Run it
+## First run on a new machine
 
 ```bash
-python sample_data/make_sample_paper.py     # generates sample_data/sample_paper.pdf
-python run_phase1.py sample_data/sample_paper.pdf
+# backend
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # then fill in LLM_* and (optional) SEMANTIC_SCHOLAR_API_KEY
+uvicorn main:app --reload --port 8000
+
+# frontend (second terminal)
+cd frontend
+npm install
+npm run dev               # http://localhost:5173
 ```
 
-Output: `ingestion/output/papers/<paper_id>.json` — the canonical structured record
-that Phase 2 (indexing) will consume.
-
-## Phase 2 — Structured Knowledge Store
-
-**Goal:** turn the Phase 1 paper records into three queryable stores — a
-structured metadata DB and two independent retrieval indexes — and prove they
-give genuinely different answers, which is the whole reason Phase 3 exists.
-
-```
-ingestion/output/papers/*.json  (Phase 1 output — the only input Phase 2 reads)
-                 │
-                 ▼
-          IndexBuilder
-                 │
-   ┌─────────────┼──────────────┐
-   ▼             ▼              ▼
-MetadataStore  VectorStore    BM25Index
-(SQLite)       (numpy, LSA    (Okapi BM25,
-               embeddings)    hand-implemented)
-```
-
-- **`storage/metadata_store.py`** — SQLite-backed store for papers, sections,
-  chunks, and tables. This is what resolves a bare `chunk_id` back into a full
-  citation (paper title, section, page) — the retrieval indexes only ever deal in
-  IDs and scores, never in the text/metadata itself.
-- **`indexing/embeddings.py`** — `EmbeddingModel` interface, implemented today by
-  `TfidfSvdEmbedder` (TF-IDF → truncated SVD, i.e. classic LSA). This sandbox has
-  no network access to download real embedding model weights, so this is a
-  genuine but weaker semantic signal than a neural encoder — it catches
-  topical/co-occurrence similarity well, paraphrase-level similarity less
-  reliably. Swapping in `sentence-transformers` or an API embedding endpoint
-  later is a one-line change: implement the same 4-method interface, nothing else
-  in Phase 2+ needs to know the difference.
-- **`indexing/vector_store.py`** — flat numpy cosine-similarity index. Stand-in
-  for pgvector/Qdrant; the interface is what future phases depend on.
-- **`indexing/lexical_store.py`** — Okapi BM25, hand-implemented (not the
-  `rank-bm25` package, to avoid an unnecessary dependency for something this
-  central). Catches exact terms, model names, hyperparameters that a semantic
-  embedder can blur.
-- **`indexing/build_index.py`** — the Phase 1/2 integration point. Reads the
-  Paper JSON files, populates all three stores. Doesn't import anything from
-  `ingestion/`.
-
-### Run it
-
-```bash
-python run_phase2.py build                                # indexes everything in ingestion/output/papers/
-python run_phase2.py query "how can we reduce memory cost of model inference"
-```
-
-Example output — dense and lexical retrieval genuinely disagree:
-
-```
--- Dense (semantic) retrieval --
-  1. Sparse Attention ... > Abstract
-  2. Sparse Attention ... > Front Matter
-  3. Knowledge Distillation ... > Experiments
-  ...
-
--- Lexical (BM25) retrieval --
-  1. Sparse Attention ... > Abstract
-  2. Sparse Attention ... > Conclusion
-  3. Knowledge Distillation ... > Experiments
-  ...
-
-Overlap: 3/5 chunks appear in both lists.
-```
-
-That gap between the two ranked lists is not a bug — it's the reason Phase 3
-(hybrid fusion) is a real component and not a formality.
-
-## Phase 3 — Hybrid Retrieval
-
-**Goal:** combine dense and lexical retrieval into one ranked list using
-Reciprocal Rank Fusion (RRF) — without ever needing the two scoring scales
-(cosine similarity vs. BM25 score) to be comparable, since RRF only looks at
-*rank order*, not raw scores.
-
-```
-query
-  │
-  ├── VectorStore.search()  → dense candidates  (top 20)
-  ├── BM25Index.search()    → lexical candidates (top 20)
-  │
-  ▼
-reciprocal_rank_fusion({"dense": [...], "lexical": [...]})
-  │
-  ▼
-fused ranking (top_k) → resolved to full chunks via MetadataStore
-```
-
-- **`retrieval/fusion.py`** — `reciprocal_rank_fusion()`. Pure function, no I/O:
-  takes any number of named rankings (`{"dense": [...], "lexical": [...]}`),
-  returns a fused, score-sorted list with each result's per-source rank attached
-  for transparency. Deliberately source-agnostic — Phase 6 can fold in a
-  knowledge-graph ranking as a third input with no changes here.
-- **`retrieval/hybrid_retriever.py`** — `HybridRetriever`, the Phase 2→3
-  integration point. Loads Phase 2's output directory, calls
-  `vector_store.search()` and `bm25.search()`, fuses the results.
-
-### Run it
-
-```bash
-python run_phase3.py query "how can we reduce memory cost of model inference" --top-k 6
-```
-
-Each result shows its fused score *and* where it came from:
-
-```
-1. [fused 0.0328]  (dense #1, lexical #1)
-   Sparse Attention ... > Abstract
-2. [fused 0.0317]  (dense #3, lexical #3)
-   Knowledge Distillation ... > Experiments
-```
-
-### A real limitation this surfaced, not glossed over
-
-On the current synthetic corpus, a short two-word "Front Matter" (title) chunk
-occasionally outranks a substantive Conclusion chunk — verified by hand:
-`1/(60+2) + 1/(60+7) = 0.0311` vs. `1/(60+8) + 1/(60+2) = 0.0308`. The fusion math
-is correct; the actual problem is upstream — the LSA embedder gives that short,
-generic title chunk an inflated similarity score on this small a corpus. This is
-exactly the kind of low-information candidate a **cross-encoder reranker** (Phase
-4) is designed to catch, since it scores `(query, passage)` pairs directly instead
-of relying on embedding similarity alone. Noted here deliberately rather than
-tuned away, since it's real signal for why Phase 4 exists.
+Notes:
+- `.env` is intentionally not included (it holds secrets). Copy your existing `backend/.env` over, or create one from `.env.example`.
+- For a local MLX model on Apple Silicon, also run `pip install mlx-lm` and start `mlx_lm.server` (see the MLX section above).
+- `data/` already contains the indexed library (papers, FAISS/BM25 indexes, chunks, cached insights). It stays valid as long as `EMBEDDING_MODEL` and chunk settings are unchanged; delete `data/indexes/*` and `data/metadata/*` to re-import from scratch.
