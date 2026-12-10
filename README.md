@@ -141,6 +141,6 @@ npm run dev               # http://localhost:5173
 ```
 
 Notes:
-- `.env` is intentionally not included (it holds secrets). Copy your existing `backend/.env` over, or create one from `.env.example`.
+- Copy your existing `backend/.env` over, or create one from `.env.example`.
 - For a local MLX model on Apple Silicon, also run `pip install mlx-lm` and start `mlx_lm.server` (see the MLX section above).
 - `data/` already contains the indexed library (papers, FAISS/BM25 indexes, chunks, cached insights). It stays valid as long as `EMBEDDING_MODEL` and chunk settings are unchanged; delete `data/indexes/*` and `data/metadata/*` to re-import from scratch.
